@@ -27,15 +27,26 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Saved settings (anything loadData gave) over the defaults; missing or mistyped groups ignored. */
+/** Those of `values`' keys that `known` has too: settings Dandelion no longer has are dropped. */
+function knownKeys(values: unknown, known: object): Record<string, unknown> | undefined {
+  if (!isObject(values)) return undefined;
+  return Object.fromEntries(
+    Object.entries(values).filter(([key]) => Object.prototype.hasOwnProperty.call(known, key)),
+  );
+}
+
+/**
+ * Saved settings (anything loadData gave) over the defaults; missing or mistyped groups ignored,
+ * and options that are gone (hover highlighting, say) dropped.
+ */
 export function mergeSettings(saved: unknown): DandelionSettings {
   const from = isObject(saved) ? saved : {};
   const graph = (kind: GraphKind, defaults: GraphConfig) => {
-    const over = isObject(from[kind]) ? (from[kind] as PartialGraphConfig) : undefined;
+    const over = knownKeys(from[kind], defaults) as PartialGraphConfig | undefined;
     return mergeGraphConfig(defaults, {
       ...over,
-      display: isObject(over?.display) ? over?.display : undefined,
-      forces: isObject(over?.forces) ? over?.forces : undefined,
+      display: knownKeys(over?.display, defaults.display),
+      forces: knownKeys(over?.forces, defaults.forces),
       removeTags: Array.isArray(over?.removeTags)
         ? over.removeTags.filter((t): t is string => typeof t === "string")
         : undefined,

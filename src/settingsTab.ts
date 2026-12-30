@@ -68,7 +68,6 @@ export class DandelionSettingTab extends PluginSettingTab {
       case "dropdown":
         return { ...base, control: { type: "dropdown", key, options: option.options } };
       case "text":
-      case "search":
         return { ...base, control: { type: "text", key, placeholder: option.placeholder } };
     }
   }
@@ -80,9 +79,6 @@ export class DandelionSettingTab extends PluginSettingTab {
       id: `${kind}-${section.id}`,
       name: section.heading,
       desc: section.desc,
-      // The search, if any, shows on the Filters entry.
-      displayValue:
-        section.id === "filters" ? () => this.plugin.settings[kind].search.trim() : undefined,
       items: [
         {
           type: "group",

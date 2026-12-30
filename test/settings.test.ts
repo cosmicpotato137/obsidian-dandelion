@@ -32,6 +32,28 @@ describe("settings", () => {
     expect(mergeSettings(null)).toEqual(defaultSettings());
   });
 
+  it("drop saved options Dandelion no longer has, such as those for hovering", () => {
+    const merged = mergeSettings({
+      globalGraph: {
+        hover: true,
+        clickToNavigate: false,
+        tapAction: "open",
+        search: "tag:#a",
+        display: { hoverDelay: 200, hoverShift: 1, hoverFade: 300 },
+        forces: { nope: 1 },
+      },
+    });
+    expect(merged.globalGraph).not.toHaveProperty("hover");
+    expect(merged.globalGraph).not.toHaveProperty("clickToNavigate");
+    expect(merged.globalGraph).not.toHaveProperty("tapAction");
+    expect(merged.globalGraph.display).not.toHaveProperty("hoverDelay");
+    expect(merged.globalGraph.display).not.toHaveProperty("hoverShift");
+    expect(merged.globalGraph.forces).not.toHaveProperty("nope");
+    // What it still has is kept.
+    expect(merged.globalGraph.search).toBe("tag:#a");
+    expect(merged.globalGraph.display.hoverFade).toBe(300);
+  });
+
   it("read and write values by dotted path", () => {
     const s = defaultSettings();
     expect(getPath(s, "globalGraph.display.lens")).toBe("auto");

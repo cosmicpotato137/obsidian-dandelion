@@ -10,8 +10,8 @@ renderer, physics and lens, drawing your vault instead of a Quartz site.
 - **Fisheye lens**: the area under the mouse is magnified, and nodes grow towards it as it
   approaches from outside. On touch screens the lens sits at the centre and the graph scrolls
   under it.
-- **Hover physics**: a hovered note is pinned, its neighbourhood is simulated apart from the rest
-  and pulled in, and the highlight follows its links.
+- **Click to navigate**: a click (or tap) on a note or its label highlights it: it is pinned, and
+  its neighbourhood is simulated apart from the rest and pulled in. A second click opens it.
 - **Big graphs** overflow the pane instead of squeezing together; only the part in view is
   simulated, and the mouse at an edge pans the view.
 - **Tags, external links and link images**: tags and http(s) links become nodes, and a link
@@ -19,8 +19,8 @@ renderer, physics and lens, drawing your vault instead of a Quartz site.
 - **Home and locate buttons**, zoom (wheel, trackpad or pinch), and a tag toggle.
 - **Readable labels**: each label sits on a box in the background colour (**Label background**,
   under Appearance; 0 turns it off).
-- **Obsidian's graph filters** (search files, tags, attachments, existing files only, orphans)
-  and every other option in a settings panel on the global graph.
+- **Obsidian's graph filters**: a search button on every graph, and tags, attachments, existing
+  files only and orphans with every other option in a settings panel on the global graph.
 
 ## Installing
 
@@ -41,23 +41,25 @@ npm run build
 | **Open local graph**                  | The notes round the open note, in the right sidebar. It follows the note you're on; its expand button opens the global graph. |
 | **Toggle tags**                       | The same as the tag button on a graph: hides tag nodes in every graph, remembered for the vault.                              |
 
-Click a note to open it (Ctrl/Cmd-click for a new tab), a tag to search for it, an external link to
-open it in the browser. With the Page preview core plugin on, hovering a note with Ctrl/Cmd held
-previews it.
-
-On the global graph a click highlights first (**Click to navigate**, under Navigation): resting
-the mouse on a node highlights nothing, the first click on a node highlights it and its
-neighbours, and a second click opens it. Clicking a highlighted neighbour highlights that one
-instead, and clicking anywhere else only clears the highlight. Taps on a touch screen do the same
-(**Tap action**). Turn it off to highlight whatever the mouse rests on, and open with one click.
+Every graph navigates by clicks: the first click on a node highlights it and its neighbours,
+and a second click opens it (Ctrl/Cmd-click for a new tab): a note opens, a tag is searched for,
+and an external link opens in the browser. Clicking a highlighted neighbour highlights that one
+instead, and clicking anywhere else only clears the highlight. Resting the mouse on a node
+highlights nothing. A node's label works as the node does: click it to highlight the node, and
+again to open it. Taps on a touch screen do the same, and bring the tapped note to the middle of
+the lens; there, the highlighted notes' labels come and go with the lens as every label does with
+nothing highlighted, so they don't crowd a small screen. With the Page preview core plugin on,
+pointing at a note with Ctrl/Cmd held previews it.
 
 Notes you have opened are drawn in the visited colour, as visited pages are on a Quartz site;
 the first time, the notes opened recently count. The graphs follow the last Markdown note opened:
 images, PDFs and canvases leave them where they were.
 
-A graph's buttons sit in a small pane in its top right corner. On the global graph, the gear
-opens a settings panel under them, like the one on Obsidian's own graph: **Filters** first, then
-the rest of the options in sections that fold shut. Changes apply at once and are saved, as in
+A graph's buttons sit in a small pane in its top right corner. The search button (a magnifying
+glass) opens a search field under them: the graph then shows only the notes the search finds (see
+Filters). The button stays lit while a search is on, open or shut; Escape shuts the field. On the
+global graph, the gear opens a settings panel under them, like the one on Obsidian's own graph:
+**Filters** first, then the rest of the options in sections that fold shut. Changes apply at once and are saved, as in
 the settings tab. Hover an option's name for what it does. Tap anywhere outside the panel on a
 touch screen to close it. The panel stays open (or shut), and
 its sections as you left them. Tags have no switch there: the tag button beside the gear shows
@@ -68,7 +70,8 @@ away altogether).
 
 As on Obsidian's graph:
 
-- **Search files** shows only the notes an Obsidian search finds. Words must all be in the note's
+- **Search** (the search button on the graph) shows only the notes an Obsidian search finds.
+  Each graph has its own, kept with its settings. Words must all be in the note's
   path or text (in any case), `"a phrase"` as written, `/regex/` a regular expression; `-term`
   leaves notes out, `OR` finds either, `( ... )` groups. `file:`, `path:` and `content:` look only
   there, `tag:#t` finds #t and the tags nested in it, `line:( ... )` needs every term on one line,
@@ -112,7 +115,11 @@ Compared with graph-view's options:
   case, as in Obsidian.
 - A note's label is its `title` frontmatter, as Quartz uses, or else its file name.
 - The filters are Obsidian's, under the names in its `graph.json`: `search`, `showAttachments`,
-  `hideUnresolved` and `showOrphans` (and `showTags`, which both have).
+  `hideUnresolved` and `showOrphans` (and `showTags`, which both have). `search` is set with the
+  search button on the graph rather than in the settings.
+- Every graph is click to navigate, so graph-view's options for hovering are gone (`hover`,
+  `clickToNavigate`, `tapAction`, `hoverDelay`, `hoverLinkSlack`, `hoverShift` and
+  `hoverEdgeBias`); saved ones are dropped when the plugin loads.
 
 ## Colours
 

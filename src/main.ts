@@ -88,19 +88,24 @@ export default class DandelionPlugin extends Plugin {
     this.registerView(GLOBAL_VIEW, (leaf) => new GlobalGraphView(leaf, this));
     this.registerHoverLinkSource(HOVER_SOURCE, { display: "Dandelion", defaultMod: true });
     this.addRibbonIcon("dandelion", "Open Dandelion graph", () => void this.openGlobal());
+    // Every command has an icon: the mobile app shows a question mark for one without, in its
+    // toolbar and navigation menu.
     this.addCommand({
       id: "open-global-graph",
       name: "Open global graph",
+      icon: "dandelion",
       callback: () => void this.openGlobal(),
     });
     this.addCommand({
       id: "open-local-graph",
       name: "Open local graph",
+      icon: "dandelion",
       callback: () => void this.openLocal(),
     });
     this.addCommand({
       id: "toggle-tags",
       name: "Toggle tags",
+      icon: "tags",
       callback: () => void this.toggleTags(),
     });
     this.settingTab = new DandelionSettingTab(this.app, this);

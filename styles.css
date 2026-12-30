@@ -93,13 +93,32 @@
   box-shadow: none;
 }
 
-.dandelion-toolbar .dandelion-panel-toggle.is-active {
+/* The gear while the panel is open, and the search button while its field is open or a search
+   filters the graph. */
+.dandelion-toolbar .dandelion-panel-toggle.is-active,
+.dandelion-toolbar .dandelion-search-toggle.is-active {
   color: var(--interactive-accent);
 }
 
-/* The global graph's settings panel, under the buttons while the gear is on. */
-.dandelion-toolbar.is-open {
+/* The global graph's settings panel, under the buttons while the gear is on, and the search
+   field, under the buttons (above the panel) while the search button is on. */
+.dandelion-toolbar.is-open,
+.dandelion-toolbar.is-searching {
   width: var(--graph-controls-width, 240px);
+}
+
+.dandelion-search {
+  display: none;
+  align-self: stretch;
+  margin-top: var(--size-2-2);
+}
+
+.dandelion-toolbar.is-searching > .dandelion-search {
+  display: block;
+}
+
+.dandelion-search .search-input-container {
+  width: 100%;
 }
 
 .dandelion-panel {
@@ -152,14 +171,6 @@
 
 .dandelion-panel-section.is-folded > .dandelion-panel-body {
   display: none;
-}
-
-.dandelion-panel-search {
-  padding: var(--size-2-2) 0;
-}
-
-.dandelion-panel-search .search-input-container {
-  width: 100%;
 }
 
 /* Each option is an Obsidian setting row, but flat on the panel: none of the box, border,

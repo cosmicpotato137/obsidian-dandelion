@@ -142,7 +142,7 @@ export class Plugin extends Component {
   addRibbonIcon(icon: string, title: string, cb: Callback) {
     (this.app.registered["ribbon"] as unknown[]).push({ icon, title, cb });
   }
-  addCommand(command: { id: string; callback: Callback }) {
+  addCommand(command: { id: string; icon?: string; callback: Callback }) {
     (this.app.registered["commands"] as unknown[]).push(command);
   }
   addSettingTab(tab: unknown) {
@@ -188,7 +188,12 @@ class Control {
   changed: Callback | null = null;
   setValue(v: unknown) {
     this.value = v;
+    this.inputEl.value = String(v ?? "");
     return this;
+  }
+  /** What is typed in it: set `inputEl.value`, then call `changed`, to type into it. */
+  getValue() {
+    return this.inputEl.value;
   }
   setLimits() {
     return this;

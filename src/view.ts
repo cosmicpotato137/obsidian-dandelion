@@ -4,8 +4,10 @@
 import {
   ItemView,
   Keymap,
+  SearchComponent,
   TFile,
   Platform,
+  debounce,
   setIcon,
   type HoverParent,
   type HoverPopover,
@@ -22,6 +24,9 @@ export const LOCAL_VIEW = "dandelion-local-graph";
 export const GLOBAL_VIEW = "dandelion-global-graph";
 /** The hover-link source the views preview notes as (see Obsidian's Page preview plugin). */
 export const HOVER_SOURCE = "dandelion";
+
+// How long typing in the search field pauses before the graph is filtered by it.
+const TYPING_PAUSE = 400;
 
 // Icons Lucide has renamed, or may not have in an older Obsidian, and what to draw instead.
 const ICON_FALLBACKS: Record<string, string> = {
@@ -62,6 +67,9 @@ export abstract class GraphView extends ItemView implements HoverParent {
   // graph's own buttons, and the global graph's settings panel (see `addToolbarButtons`).
   protected toolbar: HTMLElement | null = null;
   protected toolbarRow: HTMLElement | null = null;
+  // The search button's field, and whether it is open (see `addSearch`).
+  private search: SearchComponent | null = null;
+  private searchOpen = false;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -83,6 +91,7 @@ export abstract class GraphView extends ItemView implements HoverParent {
     this.graphEl = this.contentEl.createDiv({ cls: "dandelion-graph" });
     this.toolbar = this.contentEl.createDiv({ cls: "dandelion-toolbar" });
     this.toolbarRow = this.toolbar.createDiv({ cls: "dandelion-toolbar-row" });
+    this.addSearch(this.toolbar, this.toolbarRow);
     this.addToolbarButtons(this.toolbar, this.toolbarRow);
     // The pane's own window's, which may be a pop-out.
     const Watch =
@@ -93,14 +102,86 @@ export abstract class GraphView extends ItemView implements HoverParent {
     this.app.workspace.onLayoutReady(() => void this.redraw());
   }
 
-  /** Adds the view's own buttons (after the graph's) to its toolbar. */
+  /** Adds the view's own buttons (after the graph's and the search button) to its toolbar. */
   protected addToolbarButtons(_toolbar: HTMLElement, _row: HTMLElement): void {}
 
   /**
-   * The settings changed, through `origin` (the settings tab, or a panel), or the view would
-   * otherwise redraw with them anyway (see `saveSettings`).
+   * The search button, and the field it opens under the toolbar's buttons: the graph shows only
+   * the notes a search in Obsidian's syntax finds (the `search` setting of the view's graph, kept
+   * with the other settings but set only here). The field starts open while there is a search,
+   * and the button stays lit while there is one, open or not. Escape in the field closes it.
    */
-  settingsChanged(_origin: object | undefined): void {}
+  private addSearch(toolbar: HTMLElement, row: HTMLElement): void {
+    const button = row.createEl("button", { cls: "clickable-icon dandelion-search-toggle" });
+    drawIcon(button, "search");
+    button.setAttribute("aria-label", "Search files");
+    const field = toolbar.createDiv({ cls: "dandelion-search" });
+    const search = new SearchComponent(field);
+    this.search = search;
+    search.setPlaceholder("Search files...").setValue(this.query());
+    search.inputEl.setAttribute(
+      "aria-label",
+      "Show only the notes that match this search, using Obsidian's search syntax: for example tag:#project, path:Projects or -file:Draft. The note you have open is always shown.",
+    );
+    const apply = debounce(
+      (query: string) => {
+        this.plugin.settings[this.kind].search = query;
+        void this.plugin.saveSettings(this);
+      },
+      TYPING_PAUSE,
+      true,
+    );
+    search.onChange((query) => {
+      apply(query);
+      this.showSearch();
+    });
+    search.inputEl.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      this.setSearchOpen(false);
+    });
+    button.addEventListener("click", () => {
+      this.setSearchOpen(!this.searchOpen);
+      if (this.searchOpen) search.inputEl.focus();
+    });
+    this.register(() => apply.cancel());
+    this.searchOpen = this.query() !== "";
+    this.showSearch();
+  }
+
+  /** The search the graph is filtered by, as saved. */
+  private query(): string {
+    return (this.plugin.settings[this.kind].search ?? "").trim();
+  }
+
+  private setSearchOpen(open: boolean): void {
+    this.searchOpen = open;
+    this.showSearch();
+  }
+
+  /** Shows the search field and button as they are now. */
+  private showSearch(): void {
+    const toolbar = this.toolbar;
+    const button = toolbar?.querySelector(".dandelion-search-toggle");
+    if (!toolbar || !button || !this.search) return;
+    const typed = this.search.getValue().trim() !== "";
+    toolbar.toggleClass("is-searching", this.searchOpen);
+    button.toggleClass("is-active", this.searchOpen || typed);
+    button.setAttribute("aria-pressed", this.searchOpen ? "true" : "false");
+  }
+
+  /**
+   * The settings changed, through `origin` (the settings tab, or a panel), or the view would
+   * otherwise redraw with them anyway (see `saveSettings`). The search field shows the search as
+   * it is now, unless it was typed here.
+   */
+  settingsChanged(origin: object | undefined): void {
+    if (origin === this || !this.search) return;
+    if (this.search.getValue().trim() !== this.query()) {
+      this.search.setValue(this.query());
+      this.showSearch();
+    }
+  }
 
   protected override async onClose(): Promise<void> {
     this.generation++;
@@ -348,7 +429,11 @@ export class GlobalGraphView extends GraphView {
   }
 
   override settingsChanged(origin: object | undefined): void {
-    if (this.panel && origin !== this.panel && this.plugin.panel.open) this.panel.render();
+    super.settingsChanged(origin);
+    // Not for the search typed here, which the panel doesn't show.
+    if (this.panel && origin !== this.panel && origin !== this && this.plugin.panel.open) {
+      this.panel.render();
+    }
   }
 
   protected override async onClose(): Promise<void> {

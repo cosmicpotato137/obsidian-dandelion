@@ -24,7 +24,6 @@ export type Option = {
   | { type: "number"; min?: number; max?: number; step?: number | "any" }
   | { type: "dropdown"; options: Record<string, string> }
   | { type: "text"; placeholder?: string }
-  | { type: "search"; placeholder?: string }
 );
 
 export interface Section {
@@ -49,15 +48,8 @@ export const SECTIONS: Section[] = [
   {
     id: "filters",
     heading: "Filters",
-    desc: "Choose which notes, tags and files appear in the graph.",
+    desc: "Choose which notes, tags and files appear in the graph. To show only the notes a search finds, use the search button on the graph.",
     options: [
-      {
-        key: "search",
-        name: "Search files",
-        desc: "Show only the notes that match this search, using Obsidian's search syntax: for example tag:#project, path:Projects or -file:Draft. The note you have open is always shown.",
-        type: "search",
-        placeholder: "Search files...",
-      },
       {
         key: "showTags",
         name: "Tags",
@@ -133,7 +125,7 @@ export const SECTIONS: Section[] = [
   {
     id: "navigation",
     heading: "Navigation",
-    desc: "Clicking, tapping, dragging, zooming, and the graph's buttons.",
+    desc: "Dragging, zooming, and the graph's buttons.",
     options: [
       {
         key: "drag",
@@ -195,48 +187,18 @@ export const SECTIONS: Section[] = [
         desc: "When the graph opens, highlight the note you have open and centre the view on it.",
         type: "toggle",
       },
-      {
-        key: "clickToNavigate",
-        name: "Click to navigate",
-        desc: "Click a node to highlight it, then click it again to open it. When off, pointing at a node highlights it and one click opens it.",
-        type: "toggle",
-        when: (c) => c.hover,
-      },
-      {
-        key: "tapAction",
-        name: "Tap action",
-        desc: "What tapping a node does on a touch screen.",
-        type: "dropdown",
-        options: { open: "Open the note", select: "Highlight, then open on a second tap" },
-      },
     ],
   },
   {
     id: "hover",
     heading: "Highlighting",
-    desc: "What happens when you point at a node.",
+    desc: "How a clicked note and its neighbours stand out. Click (or tap) a note or its label to highlight it, and again to open it.",
     options: [
-      {
-        key: "hover",
-        name: "Highlight on hover",
-        desc: "Pointing at a node highlights it and its links, and gathers its neighbours around it. When off, a node is highlighted only while you drag it.",
-        type: "toggle",
-      },
       {
         key: "focusOnHover",
         name: "Dim the rest",
         desc: "Fade out everything that isn't connected to the highlighted node.",
         type: "toggle",
-      },
-      {
-        key: "display.hoverDelay",
-        name: "Hover delay",
-        desc: "How long the pointer has to rest on a node before it is highlighted, so moving across the graph doesn't highlight everything on the way.",
-        type: "slider",
-        min: 0,
-        max: 1000,
-        step: 25,
-        format: zeroOff(ms),
       },
       {
         key: "display.hoverFade",
@@ -247,35 +209,6 @@ export const SECTIONS: Section[] = [
         max: 1500,
         step: 25,
         format: zeroOff(ms),
-      },
-      {
-        key: "display.hoverLinkSlack",
-        name: "Follow links",
-        desc: "Keep the highlight while the pointer is this close to one of its links, so you can follow a link to a neighbour without losing it.",
-        type: "slider",
-        min: 0,
-        max: 60,
-        step: 1,
-        format: px,
-      },
-      {
-        key: "display.hoverShift",
-        name: "Bring neighbours closer",
-        desc: "As you move the pointer towards a highlighted neighbour, the highlighted nodes slide to meet it. Higher values slide further; 0 turns this off.",
-        type: "slider",
-        min: 0,
-        max: 4,
-        step: 0.1,
-        format: times,
-      },
-      {
-        key: "display.hoverEdgeBias",
-        name: "Keep off the edges",
-        desc: "How strongly that sliding steers the highlighted nodes away from the edges of the graph.",
-        type: "slider",
-        min: 0,
-        max: 8,
-        step: 0.1,
       },
     ],
   },

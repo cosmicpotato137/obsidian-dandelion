@@ -83,6 +83,41 @@ function lastNodes(): Float32Array {
   return draw!.data!.subarray(0, draw!.instances * 14);
 }
 
+/** The labels of the last label pass drawn: each one's box, how opaque it is and its scale. */
+function lastLabels() {
+  const draw = mock.draws.filter((d) => d.vs.includes("a_uv")).at(-1);
+  const out: { x: number; y: number; w: number; h: number; alpha: number; scale: number }[] = [];
+  for (let i = 0; i < (draw?.instances ?? 0); i++) {
+    const d = draw!.data!.subarray(i * 10, i * 10 + 10);
+    out.push({ x: d[0]!, y: d[1]!, w: d[2]!, h: d[3]!, alpha: Math.abs(d[8]!), scale: d[9]! });
+  }
+  return out;
+}
+
+/** A pointer event at (x, y) on the canvas, from a mouse or a finger. */
+function at(x: number, y: number, pointerType = "mouse") {
+  return { clientX: x, clientY: y, pointerId: 1, pointerType, button: 0, bubbles: true };
+}
+
+/** A click (or a tap) at (x, y) on `canvas`. */
+function click(canvas: HTMLCanvasElement, x: number, y: number, pointerType = "mouse") {
+  canvas.dispatchEvent(new PointerEvent("pointerdown", at(x, y, pointerType)));
+  canvas.dispatchEvent(new PointerEvent("pointerup", at(x, y, pointerType)));
+}
+
+/** The label drawn under (or over) the node drawn at node record `i`, and a point on it. */
+function labelUnder(nodes: Float32Array, i: number) {
+  const [x, y, r] = [nodes[i * 14]!, nodes[i * 14 + 1]!, nodes[i * 14 + 2]!];
+  const label = lastLabels().find(
+    (l) =>
+      Math.abs(l.x + l.w / 2 - x) < 1 &&
+      (Math.abs(l.y - (y + r + 5 * l.scale)) < 1 ||
+        Math.abs(l.y + l.h - (y - r - 5 * l.scale)) < 1),
+  );
+  // Towards its end, clear of its node and the nodes' few pixels of slack.
+  return label ? { label, p: [label.x + label.w * 0.9, label.y + label.h / 2] as const } : null;
+}
+
 describe("renderGraph", () => {
   it("draws every node of the global graph, with buttons, and tears down cleanly", async () => {
     let handle: GraphHandle | null = null;
@@ -217,51 +252,92 @@ describe("renderGraph", () => {
     teardown();
   });
 
-  it("opens a node clicked with the mouse", async () => {
+  it("selects a node clicked on the local graph, and opens it at the second click", async () => {
     let handle: GraphHandle | null = null;
     const h = host({
       attach: (x) => (handle = x),
-      config: mergeGraphConfig(globalGraphDefaults, {
-        focusCurrent: false,
+      // Settings from before every graph was click to navigate, which made a click open at once.
+      config: mergeGraphConfig(localGraphDefaults, {
+        hover: false,
         clickToNavigate: false,
+        tapAction: "open",
         display: { lens: "focus", lensMagnification: 1, hoverDelay: 0 },
-      }),
+      } as Parameters<typeof mergeGraphConfig>[1]),
     });
     const teardown = await renderGraph(container, h);
     await wait(400);
     const canvas = container.querySelector("canvas")!;
     canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: W, height: H }) as DOMRect;
     const nodes = lastNodes();
-    // The first node drawn (model order: notes first, so index.md).
+    // The first node drawn.
     const x = nodes[0]!;
     const y = nodes[1]!;
-    const init = {
-      clientX: x,
-      clientY: y,
-      pointerId: 1,
-      pointerType: "mouse",
-      button: 0,
-      bubbles: true,
-    };
-    canvas.dispatchEvent(new PointerEvent("pointermove", init));
-    canvas.dispatchEvent(new PointerEvent("pointerdown", init));
-    canvas.dispatchEvent(new PointerEvent("pointerup", init));
-    expect(h.opened).toEqual(["index.md"]);
-    expect(handle).toBeTruthy();
+    canvas.dispatchEvent(new PointerEvent("pointermove", at(x, y)));
+    await wait(100);
+    expect(handle!.hovered()).toBeNull();
+    click(canvas, x, y);
+    const clicked = handle!.hovered();
+    expect(clicked).toBeTruthy();
+    expect(h.opened).toEqual([]);
+    click(canvas, x, y);
+    expect(h.opened).toEqual([clicked]);
     teardown();
   });
 
-  it("with clickToNavigate, highlights a clicked node, opens it on a second click, and clears on a click off it", async () => {
+  it("selects a node by its label, with a click or a tap", async () => {
+    const matchMedia = window.matchMedia;
+    for (const pointerType of ["mouse", "touch"]) {
+      // A touch screen: no hover, so labels show without a mouse over the graph.
+      if (pointerType === "touch") {
+        window.matchMedia = ((q: string) => ({
+          matches: /hover: none|coarse/.test(q),
+        })) as unknown as typeof window.matchMedia;
+      }
+      let handle: GraphHandle | null = null;
+      const h = host({
+        attach: (x) => (handle = x),
+        config: mergeGraphConfig(globalGraphDefaults, {
+          focusCurrent: false,
+          display: {
+            lens: pointerType === "mouse" ? "focus" : "scroll",
+            lensMagnification: 1,
+            lensLabelRadius: 0,
+          },
+        }),
+      });
+      const teardown = await renderGraph(container, h);
+      await wait(100);
+      const canvas = container.querySelector("canvas")!;
+      canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: W, height: H }) as DOMRect;
+      // A mouse over the canvas shows the labels.
+      if (pointerType === "mouse") canvas.dispatchEvent(new PointerEvent("pointermove", at(1, 1)));
+      await wait(800);
+      const nodes = lastNodes();
+      const on = labelUnder(nodes, 0);
+      expect(on, pointerType).toBeTruthy();
+      // Clear of every node: only the label is there.
+      for (let i = 0; i < nodes.length; i += 14) {
+        expect(Math.hypot(on!.p[0] - nodes[i]!, on!.p[1] - nodes[i + 1]!)).toBeGreaterThan(
+          nodes[i + 2]! + 4,
+        );
+      }
+      click(canvas, on!.p[0], on!.p[1], pointerType);
+      expect(handle!.hovered(), pointerType).toBe("index.md");
+      expect(h.opened).toEqual([]);
+      teardown();
+    }
+    window.matchMedia = matchMedia;
+  });
+
+  it("highlights a clicked node, opens it on a second click, and clears on a click off it", async () => {
     let handle: GraphHandle | null = null;
     const h = host({
       attach: (x) => (handle = x),
-      // The global graph's default; no delay, so a hover would highlight at once.
       config: mergeGraphConfig(globalGraphDefaults, {
         focusCurrent: false,
-        display: { lens: "focus", lensMagnification: 1, hoverDelay: 0 },
+        display: { lens: "focus", lensMagnification: 1 },
       }),
     });
-    expect(h.config.clickToNavigate).toBe(true);
     const teardown = await renderGraph(container, h);
     await wait(400);
     const canvas = container.querySelector("canvas")!;
@@ -283,24 +359,12 @@ describe("renderGraph", () => {
       }
     }
     expect(empty).toBeTruthy();
-    const at = (px: number, py: number) => ({
-      clientX: px,
-      clientY: py,
-      pointerId: 1,
-      pointerType: "mouse",
-      button: 0,
-      bubbles: true,
-    });
-    const click = (px: number, py: number) => {
-      canvas.dispatchEvent(new PointerEvent("pointerdown", at(px, py)));
-      canvas.dispatchEvent(new PointerEvent("pointerup", at(px, py)));
-    };
     // Resting on a node highlights nothing.
     canvas.dispatchEvent(new PointerEvent("pointermove", at(x, y)));
     await wait(100);
     expect(handle!.hovered()).toBeNull();
     // The first click highlights it, without opening it.
-    click(x, y);
+    click(canvas, x, y);
     expect(handle!.hovered()).toBe("index.md");
     expect(h.opened).toEqual([]);
     // The highlight stays when the mouse leaves the canvas, and wherever it goes.
@@ -313,12 +377,12 @@ describe("renderGraph", () => {
     expect(handle!.hovered()).toBe("index.md");
     // A second click on it opens it (it is pinned where it was clicked).
     canvas.dispatchEvent(new PointerEvent("pointermove", at(x, y)));
-    click(x, y);
+    click(canvas, x, y);
     expect(h.opened).toEqual(["index.md"]);
     expect(handle!.hovered()).toBe("index.md");
     // A click on empty space only clears the highlight.
     canvas.dispatchEvent(new PointerEvent("pointermove", at(empty![0], empty![1])));
-    click(empty![0], empty![1]);
+    click(canvas, empty![0], empty![1]);
     expect(handle!.hovered()).toBeNull();
     expect(h.opened).toEqual(["index.md"]);
     await wait(100);

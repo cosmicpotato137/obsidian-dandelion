@@ -1,15 +1,16 @@
 // The global graph's settings panel, opened from the gear in its toolbar, like the panel on
-// Obsidian's own graph: Filters first (the search, attachments, existing files only, orphans), then
-// every other option, each section folding shut. Changes apply at once and are saved, as in the
-// settings tab, which shows the same options, and also the ones a button on the graph is for here
-// (tags: the tag toggle). On a touch screen, a tap anywhere outside it closes it (see view.ts).
+// Obsidian's own graph: Filters first (attachments, existing files only, orphans), then every other
+// option, each section folding shut. Changes apply at once and are saved, as in the settings tab,
+// which shows the same options, and also the ones a button on the graph is for here (tags: the tag
+// toggle). The search has a button of its own on the graph (see view.ts). On a touch screen, a tap
+// anywhere outside the panel closes it (see view.ts).
 
-import { SearchComponent, Setting, debounce, setIcon } from "obsidian";
+import { Setting, debounce, setIcon } from "obsidian";
 import type DandelionPlugin from "./main";
 import { SECTIONS, optionValue, setOptionValue, type Option } from "./options";
 import type { GraphKind } from "./settings";
 
-// How long typing pauses before the search (or another text option) is applied.
+// How long typing pauses before a text option is applied.
 const TYPING_PAUSE = 400;
 
 export class GraphPanel {
@@ -96,15 +97,6 @@ export class GraphPanel {
 
   private addOption(body: HTMLElement, option: Option): void {
     const value = optionValue(this.config, option.key);
-    if (option.type === "search") {
-      const row = body.createDiv({ cls: "dandelion-panel-search" });
-      const search = new SearchComponent(row);
-      search.setPlaceholder(option.placeholder ?? "").setValue(String(value ?? ""));
-      search.inputEl.setAttribute("aria-label", option.desc);
-      search.onChange(this.setAfterTyping(option));
-      this.rows.push({ el: row, option });
-      return;
-    }
     const setting = new Setting(body).setName(option.name);
     setting.settingEl.addClass("dandelion-panel-option");
     // The description shows as the name's tooltip, so the panel stays narrow.

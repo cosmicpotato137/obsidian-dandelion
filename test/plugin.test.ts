@@ -72,7 +72,7 @@ function fakeApp() {
     views: Record<string, (leaf: unknown) => GraphView>;
     hoverSources: Record<string, unknown>;
     ribbon: unknown[];
-    commands: { id: string; callback: () => unknown }[];
+    commands: { id: string; icon?: string; callback: () => unknown }[];
     tabs: unknown[];
   };
   const local = new Map<string, unknown>();
@@ -209,6 +209,12 @@ describe("the plugin", () => {
       "open-local-graph",
       "toggle-tags",
     ]);
+    // Each with an icon, or the mobile app shows a question mark for it in its menus.
+    expect(env.app.registered.commands.map((c) => c.icon)).toEqual([
+      "dandelion",
+      "dandelion",
+      "tags",
+    ]);
     expect(env.app.registered.tabs).toHaveLength(1);
     expect(plugin.current).toBe("a.md");
     // Never visited anything before: the recently opened notes count, and the open one.
@@ -249,7 +255,13 @@ describe("the plugin", () => {
       [...view.contentEl.querySelectorAll<HTMLElement>(".dandelion-toolbar button")].map(
         (b) => b.dataset["icon"] + ":" + b.getAttribute("aria-pressed"),
       );
-    expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:false", "settings:false"]);
+    expect(buttons()).toEqual([
+      "home:null",
+      "locate-fixed:null",
+      "tag:false",
+      "search:false",
+      "settings:false",
+    ]);
     const toggle = () => view.contentEl.querySelector<HTMLButtonElement>(".graph-tags-toggle")!;
     const slash = () => toggle().querySelector(".graph-tags-toggle-slash")!;
     // Struck through only while tags are hidden, in the toolbar beside the graph.
@@ -258,14 +270,26 @@ describe("the plugin", () => {
     expect(plugin.hideTags).toBe(true);
     expect(env.local.get("dandelion-hide-tags")).toBe(true);
     await wait(100);
-    expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:true", "settings:false"]);
+    expect(buttons()).toEqual([
+      "home:null",
+      "locate-fixed:null",
+      "tag:true",
+      "search:false",
+      "settings:false",
+    ]);
     expect(slashShown(slash())).toBe(true);
     expect(drawnIds(view).filter((id) => id.startsWith("#"))).toEqual([]);
     // And back again.
     toggle().click();
     expect(plugin.hideTags).toBe(false);
     await wait(100);
-    expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:false", "settings:false"]);
+    expect(buttons()).toEqual([
+      "home:null",
+      "locate-fixed:null",
+      "tag:false",
+      "search:false",
+      "settings:false",
+    ]);
     expect(slashShown(slash())).toBe(false);
     expect(drawnIds(view)).toContain("#start");
     expect(gl.errors).toEqual([]);
@@ -303,13 +327,13 @@ describe("the toolbar and the global graph's settings panel", () => {
     const toolbar = view.contentEl.querySelector(".dandelion-toolbar")!;
     const icons = () =>
       [...toolbar.querySelectorAll<HTMLElement>("button")].map((b) => b.dataset["icon"]);
-    expect(icons()).toEqual(["tag", "maximize-2"]);
+    expect(icons()).toEqual(["tag", "maximize-2", "search"]);
     // Obsidian styles its own graph's settings panel as `.graph-controls`: not used here.
     expect(view.contentEl.querySelector(".graph-controls")).toBeNull();
     env.setActive("c.md");
     await wait(100);
     expect(view.contentEl.querySelector(".dandelion-toolbar")).toBe(toolbar);
-    expect(icons()).toEqual(["tag", "maximize-2"]);
+    expect(icons()).toEqual(["tag", "maximize-2", "search"]);
   });
 
   it("opens the panel from the gear: Filters first and open, every option, remembered", async () => {
@@ -347,7 +371,7 @@ describe("the toolbar and the global graph's settings panel", () => {
     sections[6]!.querySelector<HTMLElement>(".dandelion-panel-header")!.click();
     expect(sections[6]!.classList.contains("is-folded")).toBe(false);
     expect(env.local.get("dandelion-panel")).toEqual({ open: true, folded: { lens: false } });
-    // A row for each option: the filters' search box, and a setting for every other one.
+    // A setting row for each option.
     const names = [...toolbar.querySelectorAll(".setting-item-name")].map((n) =>
       n.firstChild?.textContent?.trim(),
     );
@@ -357,8 +381,15 @@ describe("the toolbar and the global graph's settings panel", () => {
     expect(names).not.toContain("Tags");
     expect(names).toContain("Tag button");
     expect(names).toContain("Label background");
-    expect(names).toContain("Click to navigate");
-    expect(toolbar.querySelector(".dandelion-panel-search input")).toBeTruthy();
+    expect(names).toContain("Dim the rest");
+    // Every graph is click to navigate: no options for hovering. The search has its own button.
+    for (const gone of ["Click to navigate", "Tap action", "Highlight on hover", "Hover delay"]) {
+      expect(names).not.toContain(gone);
+    }
+    expect(names).not.toContain("Search files");
+    expect(
+      toolbar.querySelector(".dandelion-panel input[type=search], .dandelion-panel-search"),
+    ).toBeNull();
     // The lens is still out of the way: the graph is redrawn under the pane, which stays.
     expect(plugin.panel.open).toBe(true);
   });
@@ -427,12 +458,44 @@ describe("the toolbar and the global graph's settings panel", () => {
     const { env, plugin } = await loaded();
     await command(env, "open-global-graph");
     await wait(100);
+    let told = 0;
+    plugin.settingTab!.settingsChanged = () => told++;
+    const view = env.leaves[0]!.view!;
+    made.length = 0;
+    view.contentEl.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
+    const toggle = made.find((c) => c.name === "Dim the rest")!.control;
+    (toggle.changed as (v: boolean) => void)(false);
+    expect(plugin.settings.globalGraph.focusOnHover).toBe(false);
+    expect(told).toBe(1);
+    const saved = (plugin as unknown as { stored: { globalGraph: { focusOnHover: boolean } } })
+      .stored;
+    expect(saved.globalGraph.focusOnHover).toBe(false);
+  });
+
+  it("filters the graph by the search typed into the search button's field", async () => {
+    const { env, plugin } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
     const view = env.leaves[0]!.view!;
     expect(drawnIds(view)).toContain("c.md");
     let told = 0;
     plugin.settingTab!.settingsChanged = () => told++;
-    view.contentEl.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
-    const search = made.filter((c) => c.kind === "search").at(-1)!.control;
+    const toolbar = view.contentEl.querySelector<HTMLElement>(".dandelion-toolbar")!;
+    // A button in the toolbar's row, beside the gear; its field is shut until it is pressed.
+    const button = toolbar.querySelector<HTMLButtonElement>(
+      ".dandelion-toolbar-row > .dandelion-search-toggle",
+    )!;
+    expect(button.dataset["icon"]).toBe("search");
+    expect(toolbar.classList.contains("is-searching")).toBe(false);
+    made.length = 0;
+    button.click();
+    expect(toolbar.classList.contains("is-searching")).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    const field = toolbar.querySelector(".dandelion-search")!;
+    const search = (view as unknown as { search: { inputEl: HTMLInputElement; changed: unknown } })
+      .search;
+    expect(field.contains(search.inputEl)).toBe(true);
+    search.inputEl.value = "path:index OR file:a.md";
     (search.changed as (v: string) => void)("path:index OR file:a.md");
     await wait(450);
     expect(plugin.settings.globalGraph.search).toBe("path:index OR file:a.md");
@@ -441,6 +504,20 @@ describe("the toolbar and the global graph's settings panel", () => {
     expect(drawnIds(view).filter((id) => id.endsWith(".md"))).toEqual(["a.md", "index.md"]);
     const saved = (plugin as unknown as { stored: { globalGraph: { search: string } } }).stored;
     expect(saved.globalGraph.search).toBe("path:index OR file:a.md");
+    // Escape shuts the field; the search stays, and the button stays lit to say so.
+    search.inputEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(toolbar.classList.contains("is-searching")).toBe(false);
+    expect(button.classList.contains("is-active")).toBe(true);
+    expect(plugin.settings.globalGraph.search).toBe("path:index OR file:a.md");
+    // Settings reset elsewhere (the settings tab): the field follows.
+    await plugin.resetGraphSettings("globalGraph");
+    expect(search.inputEl.value).toBe("");
+    expect(button.classList.contains("is-active")).toBe(false);
+    // The local graph has a search of its own.
+    await command(env, "open-local-graph");
+    await wait(100);
+    const local = env.leaves.find((l) => l.view?.getViewType() === LOCAL_VIEW)!.view!;
+    expect(local.contentEl.querySelector(".dandelion-search-toggle")).toBeTruthy();
   });
 
   it("shows attachments and notes that don't exist yet when asked to, and opens them", async () => {
@@ -511,8 +588,9 @@ describe("the settings tab", () => {
     expect(new Set(keys).size).toBe(keys.length);
     for (const kind of ["localGraph", "globalGraph"] as const) {
       const config = plugin.settings[kind];
+      // The search is typed into the search button's field on the graph instead.
       const expected = [
-        ...Object.keys(config).filter((k) => k !== "display" && k !== "forces"),
+        ...Object.keys(config).filter((k) => k !== "display" && k !== "forces" && k !== "search"),
         ...Object.keys(config.display).map((k) => "display." + k),
         ...Object.keys(config.forces).map((k) => "forces." + k),
       ].map((k) => kind + "." + k);

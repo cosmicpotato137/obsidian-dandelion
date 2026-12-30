@@ -12,11 +12,18 @@ import {
 
 export type { GraphDisplayOptions, GraphForceOptions };
 
+/**
+ * Every graph navigates by clicks and taps. A click (or tap) on a node or its label highlights it
+ * and its neighbours, and a click on it again opens it; a click on one of its highlighted
+ * neighbours highlights that one instead, and a click anywhere else only clears the highlight.
+ * Pointing at a node highlights nothing. On a touch screen (the "scroll" lens) a tapped node is
+ * also brought into the lens.
+ */
 export interface GraphConfig {
   /**
-   * Let a mouse move nodes around, under the "focus" lens. Always off on touch screens: a finger
-   * (or pen) never moves a node. Unrelated to scrolling a graph on a touch screen by touch and
-   * drag, which always works.
+   * Let a mouse move nodes around, under the "focus" lens; dragging a node highlights it. Always
+   * off on touch screens: a finger (or pen) never moves a node. Unrelated to scrolling a graph on
+   * a touch screen by touch and drag, which always works.
    */
   drag: boolean;
   /**
@@ -52,23 +59,12 @@ export interface GraphConfig {
   showExternalLinks: boolean;
   /** Draw a node as an image when a note links to it with an image inside the link. */
   showLinkImages: boolean;
-  /** Hover effects on the graph (highlight, regrouped physics, link pull, shift). */
-  hover: boolean;
-  /** Dim everything but the hovered node's neighbourhood. */
+  /** While a node is highlighted, dim everything that isn't linked to it. */
   focusOnHover: boolean;
   /**
-   * With a mouse (the "focus" lens), highlight a node only when it is clicked, as tapAction
-   * "select" does for taps: resting the mouse on a node highlights nothing, the first click on a
-   * node highlights it, a click on it again opens it, a click on a highlighted neighbour highlights
-   * that one, and a click anywhere else only clears the highlight. Off, resting the mouse on a node
-   * highlights it (after `hoverDelay`) and a click opens it at once. Ignored with `hover` off.
-   */
-  clickToNavigate: boolean;
-  /** What a tap on a node does on a touch screen: open it, or select it first. */
-  tapAction: "open" | "select";
-  /**
    * Obsidian's graph filters, named as in its `graph.json`. `search` shows only the notes an
-   * Obsidian search query finds (empty: every note); the current note is always shown.
+   * Obsidian search query finds (empty: every note); the current note is always shown. It is
+   * typed into the search button's field on the graph, not set among the other settings.
    */
   search: string;
   /** Show a node for each file that isn't a note (an image, a PDF) that a note links to. */
@@ -104,10 +100,7 @@ export const localGraphDefaults: GraphConfig = {
   showExternalLinks: true,
   showLinkImages: true,
   removeTags: [],
-  hover: false,
   focusOnHover: false,
-  clickToNavigate: false,
-  tapAction: "open",
   search: "",
   showAttachments: false,
   hideUnresolved: true,
@@ -116,18 +109,14 @@ export const localGraphDefaults: GraphConfig = {
   forces: { ...defaultForceOptions },
 };
 
-// The whole graph, focusing on a highlighted neighbourhood, and clicks and taps select. It zooms,
-// and it opens on the current note, highlighted, with buttons that go to the home note and back
-// to it.
+// The whole graph, focusing on a highlighted neighbourhood. It zooms, and it opens on the current
+// note, highlighted, with buttons that go to the home note and back to it.
 export const globalGraphDefaults: GraphConfig = {
   ...localGraphDefaults,
   drag: true,
-  hover: true,
   depth: -1,
   removeTags: ["#"],
   focusOnHover: true,
-  clickToNavigate: true,
-  tapAction: "select",
   zoom: true,
   homeButton: true,
   locateButton: true,
