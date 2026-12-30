@@ -355,6 +355,7 @@ export async function renderGraph(graph, host, director = null) {
     arrows: displayBool("arrows"),
     textFadeThreshold: displayNumber("textFadeThreshold"),
     focusOnHover: focusOnHover,
+    labelBackground: displayNumber("labelBackground", 0, 1),
   };
 
   // Labels are rasterised with the graph's own font (the interface font, or whatever the theme
@@ -502,7 +503,7 @@ export async function renderGraph(graph, host, director = null) {
   }
   if (!renderer) {
     canvas.remove();
-    showMessage(graph, "The graph needs WebGL2, which this browser doesn't support.");
+    showMessage(graph, "The graph can't be shown because this device doesn't support WebGL 2.");
     return function () {};
   }
   sceneOptions.organic = sceneOptions.organic && renderer.organicSupported;
@@ -528,7 +529,7 @@ export async function renderGraph(graph, host, director = null) {
       controlsArea = controls;
     }
     if (showHomeButton) {
-      homeButton = graphButton(host, controls, "graph-home", "home", "Go to the home note", goHome);
+      homeButton = graphButton(host, controls, "graph-home", "home", "Go to home note", goHome);
     }
     if (showLocateButton) {
       locateButton = graphButton(
@@ -536,7 +537,7 @@ export async function renderGraph(graph, host, director = null) {
         controls,
         "graph-locate",
         "locate-fixed",
-        "Go to the current note",
+        "Find the open note",
         goToCurrent,
       );
     }
@@ -3167,7 +3168,7 @@ export async function renderGraph(graph, host, director = null) {
     } catch (err) {
       console.error("[Dandelion] Could not set up WebGL2:", err);
       teardown();
-      showMessage(graph, "The graph needs WebGL2, which this browser doesn't support.");
+      showMessage(graph, "The graph can't be shown because this device doesn't support WebGL 2.");
       return false;
     }
   }

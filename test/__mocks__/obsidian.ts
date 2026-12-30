@@ -106,7 +106,18 @@ export class Events {
 export class Component {
   registerEvent(_ref: unknown) {}
   register(_cb: () => void) {}
+  registerDomEvent(
+    el: EventTarget,
+    type: string,
+    cb: (e: Event) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ) {
+    el.addEventListener(type, cb, options);
+  }
 }
+
+/** Tests set `isMobile` to stand in for the mobile app. */
+export const Platform = { isMobile: false };
 
 export class Plugin extends Component {
   stored: unknown = null;

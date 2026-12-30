@@ -5,6 +5,7 @@ import {
   ItemView,
   Keymap,
   TFile,
+  Platform,
   setIcon,
   type HoverParent,
   type HoverPopover,
@@ -151,7 +152,8 @@ export abstract class GraphView extends ItemView implements HoverParent {
     try {
       vault = await this.plugin.vaultData();
     } catch (_err) {
-      if (generation === this.generation) showMessage(el, "The graph could not read the vault.");
+      if (generation === this.generation)
+        showMessage(el, "Couldn't read the vault to draw the graph.");
       return;
     }
     if (generation !== this.generation) return;
@@ -161,7 +163,8 @@ export abstract class GraphView extends ItemView implements HoverParent {
       filtered = await this.plugin.filtered(vault, this.kind, current);
     } catch (err) {
       console.error("[Dandelion] Could not filter the vault:", err);
-      if (generation === this.generation) showMessage(el, "The graph could not read the vault.");
+      if (generation === this.generation)
+        showMessage(el, "Couldn't read the vault to draw the graph.");
       return;
     }
     if (generation !== this.generation) return;
@@ -170,7 +173,7 @@ export abstract class GraphView extends ItemView implements HoverParent {
     this.drawnSignature = filtered.signature;
     this.kinds = filtered.kinds;
     if (this.kind === "localGraph" && current === null) {
-      showMessage(el, "No note is open.");
+      showMessage(el, "Open a note to see its links.");
       return;
     }
     const config = this.plugin.settings[this.kind];
@@ -208,7 +211,8 @@ export abstract class GraphView extends ItemView implements HoverParent {
       teardown = await renderGraph(el, host);
     } catch (err) {
       console.error("[Dandelion] Could not draw the graph:", err);
-      if (generation === this.generation) showMessage(el, "The graph could not be drawn.");
+      if (generation === this.generation)
+        showMessage(el, "Something went wrong drawing the graph.");
       return;
     }
     if (generation !== this.generation) {
@@ -319,12 +323,28 @@ export class GlobalGraphView extends GraphView {
       // Drawn when opened, from the settings as they are then.
       if (open) panel.render();
     };
-    gear.addEventListener("click", () => {
-      this.plugin.panel.open = !this.plugin.panel.open;
+    const setOpen = (open: boolean) => {
+      this.plugin.panel.open = open;
       this.plugin.savePanel();
-      show(this.plugin.panel.open);
-    });
+      show(open);
+    };
+    gear.addEventListener("click", () => setOpen(!this.plugin.panel.open));
     show(this.plugin.panel.open);
+    // On a touch screen the panel covers much of the graph, so a tap anywhere outside it closes
+    // it, as a menu would, and does nothing else: caught before it reaches the graph. A mouse
+    // leaves it open, as on Obsidian's own graph.
+    this.registerDomEvent(
+      this.contentEl,
+      "pointerdown",
+      (e: PointerEvent) => {
+        if (!this.plugin.panel.open || toolbar.contains(e.target as Node)) return;
+        if (e.pointerType === "mouse" && !Platform.isMobile) return;
+        e.stopPropagation();
+        e.preventDefault();
+        setOpen(false);
+      },
+      { capture: true },
+    );
   }
 
   override settingsChanged(origin: object | undefined): void {

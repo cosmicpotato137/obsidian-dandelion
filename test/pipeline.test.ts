@@ -505,6 +505,25 @@ describe("buildScene", () => {
     expect(buildScene(input, scene).labels.count).toBe(0);
   });
 
+  it("puts labels on a box in the background colour, as opaque as asked, growing with them", () => {
+    const input = setup({ focusOnHover: false });
+    // Off unless asked for.
+    expect(buildScene(input).labelBackground).toEqual([...palette.light, 0]);
+    input.options.labelBackground = 0.6;
+    applyHover(input.nodes, input.links, "a");
+    input.hoveredId = "a";
+    const scene = buildScene(input);
+    expect(scene.labelBackground).toEqual([...palette.light, 0.6]);
+    // Each label carries its scale, which the box's padding grows with: its height over the
+    // text's own height at scale 1 (12 px, see renderNode).
+    for (let i = 0; i < scene.labels.count; i++) {
+      const o = i * LABEL_STRIDE;
+      expect(scene.labels.data[o + 9]).toBeCloseTo(scene.labels.data[o + 3]! / 12);
+    }
+    input.options.labelBackground = 3;
+    expect(buildScene(input).labelBackground[3]).toBe(1);
+  });
+
   it("fades every label, hovered or not, by the label opacity", () => {
     const input = setup();
     const full = buildScene(input);

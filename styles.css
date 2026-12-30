@@ -73,7 +73,7 @@
 }
 
 /* No buttons (none asked for, or no graph drawn yet): no pane. */
-.dandelion-toolbar:not(:has(button)) {
+.dandelion-toolbar:not(:has(.dandelion-toolbar-row button)) {
   display: none;
 }
 
@@ -85,7 +85,9 @@
   gap: var(--size-2-1);
 }
 
-.dandelion-toolbar button,
+/* The graph's buttons are bare icons. Only those in the row: the panel's reset button keeps
+   Obsidian's button look. */
+.dandelion-toolbar-row button,
 .dandelion-graph > .dandelion-controls > button {
   background: none;
   box-shadow: none;
@@ -114,15 +116,23 @@
   display: block;
 }
 
+/* A section's heading, which folds it: highlighted under the mouse like a file in the file
+   explorer, the highlight reaching a little past the text on either side. */
 .dandelion-panel-header {
   display: flex;
   align-items: center;
   gap: var(--size-2-2);
-  padding: var(--size-2-3) 0 var(--size-2-2);
+  margin: var(--size-2-1) calc(-1 * var(--size-2-2)) 0;
+  padding: var(--size-2-2);
+  border-radius: var(--radius-s);
   cursor: pointer;
   color: var(--text-normal);
   font-size: var(--font-ui-small);
   font-weight: var(--font-semibold);
+}
+
+.dandelion-panel-header:hover {
+  background-color: var(--background-modifier-hover);
 }
 
 .dandelion-panel-chevron {
@@ -152,15 +162,40 @@
   width: 100%;
 }
 
-.dandelion-panel .setting-item {
-  padding: var(--size-2-2) 0;
-  border-top: none;
-  gap: var(--size-2-2);
+/* Each option is an Obsidian setting row, but flat on the panel: none of the box, border,
+   padding or minimum height that the settings tab (or the mobile app, or a theme) gives them, so
+   nothing is drawn round an option that doesn't fit it. Name on the left, control on the right. */
+.dandelion-view .dandelion-toolbar .dandelion-panel .setting-item {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-3);
+  min-height: 0;
+  margin: 0;
+  padding: var(--size-2-3) 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
   font-size: var(--font-ui-small);
+}
+
+.dandelion-view .dandelion-toolbar .dandelion-panel .setting-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.dandelion-view .dandelion-toolbar .dandelion-panel .setting-item-control {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
 
 .dandelion-panel .setting-item-name {
   font-size: var(--font-ui-small);
+  line-height: var(--line-height-tight);
 }
 
 .dandelion-panel .setting-item-description {
@@ -174,11 +209,16 @@
 }
 
 /* Sliders, menus and text boxes go under their names, as wide as the panel. */
-.dandelion-panel .setting-item.dandelion-panel-stacked {
+.dandelion-view .dandelion-toolbar .dandelion-panel .setting-item.dandelion-panel-stacked {
   flex-wrap: wrap;
+  row-gap: var(--size-2-2);
 }
 
-.dandelion-panel .dandelion-panel-stacked > .setting-item-control {
+.dandelion-view
+  .dandelion-toolbar
+  .dandelion-panel
+  .dandelion-panel-stacked
+  > .setting-item-control {
   flex: 1 0 100%;
   justify-content: stretch;
 }
@@ -188,8 +228,13 @@
   width: 100%;
 }
 
-.dandelion-panel-footer .setting-item {
-  justify-content: flex-end;
+/* Reset to defaults: an ordinary Obsidian button, across the bottom of the panel. */
+.dandelion-panel-footer {
+  padding-top: var(--size-4-2);
+}
+
+.dandelion-panel-reset {
+  width: 100%;
 }
 
 /* The slash through the tag only shows while tags are hidden. The button is in the view's

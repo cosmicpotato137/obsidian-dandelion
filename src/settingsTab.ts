@@ -21,12 +21,12 @@ const PAGES: { kind: GraphKind; name: string; desc: string }[] = [
   {
     kind: "localGraph",
     name: "Local graph",
-    desc: "The graph round the open note, in the sidebar.",
+    desc: "The notes linked to the one you have open, shown in the sidebar.",
   },
   {
     kind: "globalGraph",
     name: "Global graph",
-    desc: "Every note in the vault, in a tab of its own.",
+    desc: "Every note in your vault, opened in its own tab.",
   },
 ];
 
@@ -99,11 +99,13 @@ export class DandelionSettingTab extends PluginSettingTab {
       id: `${kind}-reset`,
       items: [
         {
-          name: "Restore defaults",
-          desc: "Set every option of this graph back to its default.",
+          name: "Reset to defaults",
+          desc: "Set every option for this graph back to how it was when you installed Dandelion.",
           action: () => {
             void this.plugin.resetGraphSettings(kind).then(() => {
-              new Notice("Dandelion: restored the defaults.");
+              new Notice(
+                `Dandelion: ${PAGES.find((p) => p.kind === kind)!.name.toLowerCase()} settings reset to defaults.`,
+              );
               // Obsidian 1.13+ draws the tab from the definitions; before, `display` does.
               if (typeof this.update === "function") this.update();
               this.redraw();

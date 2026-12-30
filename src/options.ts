@@ -49,22 +49,19 @@ export const SECTIONS: Section[] = [
   {
     id: "filters",
     heading: "Filters",
-    desc: "Which notes, tags and files the graph shows, as Obsidian's graph filters do.",
+    desc: "Choose which notes, tags and files appear in the graph.",
     options: [
       {
         key: "search",
         name: "Search files",
-        desc:
-          'Show only the notes an Obsidian search finds: words, "phrases", -term, OR, ' +
-          "(groups), /regex/, file:, path:, content:, tag:#t, line:(...) and [property:value]. " +
-          "The current note is always shown.",
+        desc: "Show only the notes that match this search, using Obsidian's search syntax: for example tag:#project, path:Projects or -file:Draft. The note you have open is always shown.",
         type: "search",
         placeholder: "Search files...",
       },
       {
         key: "showTags",
         name: "Tags",
-        desc: "Show a node for each tag, linked to the notes tagged with it.",
+        desc: "Show tags as nodes, linked to the notes that use them.",
         type: "toggle",
         // The tag toggle button on the graph shows and hides them there.
         panel: false,
@@ -72,25 +69,25 @@ export const SECTIONS: Section[] = [
       {
         key: "showAttachments",
         name: "Attachments",
-        desc: "Show a node for each file that isn't a note (an image, a PDF) that a note links to.",
+        desc: "Show images, PDFs and other files that your notes link to.",
         type: "toggle",
       },
       {
         key: "hideUnresolved",
         name: "Existing files only",
-        desc: "Leave out links to notes that don't exist yet.",
+        desc: "Hide links to notes that haven't been created yet.",
         type: "toggle",
       },
       {
         key: "showOrphans",
         name: "Orphans",
-        desc: "Show notes, tags and files that have no links in the graph.",
+        desc: "Show notes that aren't linked to anything.",
         type: "toggle",
       },
       {
         key: "depth",
         name: "Depth",
-        desc: "How many links away from the current note to show. All shows every note.",
+        desc: "How many links away from the open note to show. All shows the whole vault.",
         type: "slider",
         min: -1,
         max: 6,
@@ -102,19 +99,19 @@ export const SECTIONS: Section[] = [
   {
     id: "content",
     heading: "Content",
-    desc: "Tags, external links and link images.",
+    desc: "Tags, links to websites, and images as nodes.",
     options: [
       {
         key: "tagToggle",
-        name: "Tag toggle button",
-        desc: "Show a button that hides tag nodes. The choice is shared by every graph and remembered.",
+        name: "Tag button",
+        desc: "Show a button on the graph that hides and shows tags. Hiding tags there hides them in every graph.",
         type: "toggle",
         when: (c) => c.showTags,
       },
       {
         key: "removeTags",
-        name: "Left-out tags",
-        desc: "Tags never shown as nodes, separated by commas or spaces.",
+        name: "Excluded tags",
+        desc: "Tags never shown in the graph, separated by commas.",
         type: "text",
         placeholder: "draft, private",
         when: (c) => c.showTags,
@@ -122,15 +119,13 @@ export const SECTIONS: Section[] = [
       {
         key: "showExternalLinks",
         name: "External links",
-        desc: "Show a node (a diamond) for each http(s) link in a note.",
+        desc: "Show links to websites as diamond-shaped nodes.",
         type: "toggle",
       },
       {
         key: "showLinkImages",
         name: "Link images",
-        desc:
-          "Draw a node as an image when a note links to it with an image inside the link, as in " +
-          "[![](cover.png)](Other note.md) or [![logo](logo.svg)](https://example.com).",
+        desc: "When a link is wrapped around an image, show that image as the node, as in [![](cover.png)](Other note.md).",
         type: "toggle",
       },
     ],
@@ -138,24 +133,24 @@ export const SECTIONS: Section[] = [
   {
     id: "navigation",
     heading: "Navigation",
-    desc: "Clicks and taps, dragging, zooming, and the home and locate buttons.",
+    desc: "Clicking, tapping, dragging, zooming, and the graph's buttons.",
     options: [
       {
         key: "drag",
         name: "Drag nodes",
-        desc: "Let a mouse move nodes around. A finger never does: it scrolls the graph.",
+        desc: "Move nodes by dragging them with the mouse. On a touch screen, dragging always moves the whole graph.",
         type: "toggle",
       },
       {
         key: "zoom",
         name: "Zoom",
-        desc: "Zoom with the mouse wheel, a trackpad pinch, or two fingers on a touch screen.",
+        desc: "Zoom with the scroll wheel, a trackpad pinch, or two fingers on a touch screen.",
         type: "toggle",
       },
       {
         key: "maxZoomIn",
-        name: "Most zoom in",
-        desc: "How far in the graph can be zoomed, as a percentage of its first size.",
+        name: "Maximum zoom in",
+        desc: "How far you can zoom in, compared with the graph's starting size.",
         type: "slider",
         min: 100,
         max: 1600,
@@ -165,8 +160,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "maxZoomOut",
-        name: "Most zoom out",
-        desc: "How far out the graph can be zoomed, as a percentage of its first size.",
+        name: "Maximum zoom out",
+        desc: "How far you can zoom out, compared with the graph's starting size.",
         type: "slider",
         min: 1,
         max: 100,
@@ -177,13 +172,13 @@ export const SECTIONS: Section[] = [
       {
         key: "homeButton",
         name: "Home button",
-        desc: "Show a button that highlights the home note and brings it into view, zoomed as at first.",
+        desc: "Show a button that takes you to your home note in the graph.",
         type: "toggle",
       },
       {
         key: "homePage",
         name: "Home note",
-        desc: "The note the home button goes to, named as a link would name it.",
+        desc: "The note the home button takes you to. Type its name as you would in a link.",
         type: "text",
         placeholder: "index",
         when: (c) => c.homeButton,
@@ -191,57 +186,52 @@ export const SECTIONS: Section[] = [
       {
         key: "locateButton",
         name: "Locate button",
-        desc: "Show a button that highlights the current note and centres the view on it.",
+        desc: "Show a button that takes you to the note you have open.",
         type: "toggle",
       },
       {
         key: "focusCurrent",
-        name: "Open on the current note",
-        desc: "Highlight the current note as soon as the graph is drawn, as the home button does.",
+        name: "Start at the open note",
+        desc: "When the graph opens, highlight the note you have open and centre the view on it.",
         type: "toggle",
       },
       {
         key: "clickToNavigate",
         name: "Click to navigate",
-        desc:
-          "Highlight a node only by clicking it, and open it by clicking it again. A click on a " +
-          "highlighted neighbour highlights that one, and a click anywhere else clears the " +
-          "highlight. Off, resting the mouse on a node highlights it and a click opens it.",
+        desc: "Click a node to highlight it, then click it again to open it. When off, pointing at a node highlights it and one click opens it.",
         type: "toggle",
         when: (c) => c.hover,
       },
       {
         key: "tapAction",
         name: "Tap action",
-        desc: "What tapping a node on a touch screen does. Select highlights it first; a second tap opens it.",
+        desc: "What tapping a node does on a touch screen.",
         type: "dropdown",
-        options: { open: "Open the note", select: "Select, then open" },
+        options: { open: "Open the note", select: "Highlight, then open on a second tap" },
       },
     ],
   },
   {
     id: "hover",
-    heading: "Hover",
-    desc: "What hovering a node highlights, and how it moves.",
+    heading: "Highlighting",
+    desc: "What happens when you point at a node.",
     options: [
       {
         key: "hover",
-        name: "Hover effects",
-        desc:
-          "Highlight a hovered node's neighbourhood and simulate it apart from the rest. Off, " +
-          "only dragging a node highlights it.",
+        name: "Highlight on hover",
+        desc: "Pointing at a node highlights it and its links, and gathers its neighbours around it. When off, a node is highlighted only while you drag it.",
         type: "toggle",
       },
       {
         key: "focusOnHover",
         name: "Dim the rest",
-        desc: "While a node is highlighted, dim everything but its neighbourhood.",
+        desc: "Fade out everything that isn't connected to the highlighted node.",
         type: "toggle",
       },
       {
         key: "display.hoverDelay",
         name: "Hover delay",
-        desc: "How long the mouse has to rest on a node before it is highlighted.",
+        desc: "How long the pointer has to rest on a node before it is highlighted, so moving across the graph doesn't highlight everything on the way.",
         type: "slider",
         min: 0,
         max: 1000,
@@ -251,7 +241,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.hoverFade",
         name: "Highlight fade",
-        desc: "How long the highlight takes to fade in or out.",
+        desc: "How long the highlight takes to appear and disappear.",
         type: "slider",
         min: 0,
         max: 1500,
@@ -260,8 +250,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.hoverLinkSlack",
-        name: "Link slack",
-        desc: "How far the mouse may stray from a highlighted link and keep the highlight, to follow it.",
+        name: "Follow links",
+        desc: "Keep the highlight while the pointer is this close to one of its links, so you can follow a link to a neighbour without losing it.",
         type: "slider",
         min: 0,
         max: 60,
@@ -270,8 +260,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.hoverShift",
-        name: "Shift against the mouse",
-        desc: "How far the highlighted nodes move against the mouse, as a multiple of how far it moves.",
+        name: "Bring neighbours closer",
+        desc: "As you move the pointer towards a highlighted neighbour, the highlighted nodes slide to meet it. Higher values slide further; 0 turns this off.",
         type: "slider",
         min: 0,
         max: 4,
@@ -280,8 +270,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.hoverEdgeBias",
-        name: "Edge bias",
-        desc: "How strongly that shift keeps the highlighted nodes off the edges.",
+        name: "Keep off the edges",
+        desc: "How strongly that sliding steers the highlighted nodes away from the edges of the graph.",
         type: "slider",
         min: 0,
         max: 8,
@@ -292,12 +282,12 @@ export const SECTIONS: Section[] = [
   {
     id: "appearance",
     heading: "Appearance",
-    desc: "Spread, labels, and node and link sizes.",
+    desc: "Labels, and the size of nodes and links.",
     options: [
       {
         key: "scale",
         name: "Spread",
-        desc: "How spread out the graph is drawn under the lens.",
+        desc: "How far apart nodes are drawn on screen.",
         type: "slider",
         min: 0.1,
         max: 3,
@@ -307,7 +297,7 @@ export const SECTIONS: Section[] = [
       {
         key: "fontSize",
         name: "Label size",
-        desc: "Label text size, as a multiple of 15 px.",
+        desc: "Text size of the note names shown under nodes.",
         type: "slider",
         min: 0.2,
         max: 2,
@@ -316,17 +306,29 @@ export const SECTIONS: Section[] = [
       {
         key: "display.labelWidth",
         name: "Label width",
-        desc: "Widest a line of label text may be, in multiples of the label size; longer titles wrap.",
+        desc: "Names longer than this wrap onto more lines. 0 keeps every name on one line.",
         type: "slider",
         min: 0,
         max: 40,
         step: 1,
-        format: (v) => (v === 0 ? "no wrap" : `${v} em`),
+        format: (v) => (v === 0 ? "off" : `${v} em`),
+      },
+      {
+        key: "display.labelBackground",
+        name: "Label background",
+        desc:
+          "Put a box in the background colour behind each label, so labels stay readable over " +
+          "nodes and links. Higher values make the box more solid; 0 turns it off.",
+        type: "slider",
+        min: 0,
+        max: 1,
+        step: 0.05,
+        format: (v) => (v === 0 ? "off" : `${Math.round(v * 100)}%`),
       },
       {
         key: "display.textFadeThreshold",
         name: "Text fade threshold",
-        desc: "Lens magnification (as a power of two) at which labels are fully shown.",
+        desc: "How much a node has to be magnified before its name appears. Lower values show more labels.",
         type: "slider",
         min: -3,
         max: 3,
@@ -335,7 +337,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.nodeSize",
         name: "Node size",
-        desc: "Node size multiplier.",
+        desc: "Make every node bigger or smaller.",
         type: "slider",
         min: 0.1,
         max: 5,
@@ -345,7 +347,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.linkThickness",
         name: "Link thickness",
-        desc: "Link thickness multiplier.",
+        desc: "Make every link thicker or thinner.",
         type: "slider",
         min: 0.1,
         max: 5,
@@ -354,8 +356,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.imageSize",
-        name: "Image node size",
-        desc: "How much bigger a node drawn as an image is than a plain one.",
+        name: "Image size",
+        desc: "How much bigger nodes shown as images are than other nodes.",
         type: "slider",
         min: 0.5,
         max: 5,
@@ -365,26 +367,26 @@ export const SECTIONS: Section[] = [
       {
         key: "display.arrows",
         name: "Arrows",
-        desc: "Draw arrowheads showing which way each link points.",
+        desc: "Show which way each link points.",
         type: "toggle",
       },
     ],
   },
   {
     id: "membrane",
-    heading: "Organic membrane",
-    desc: "The membrane nodes and links melt into.",
+    heading: "Organic look",
+    desc: "The soft, cell-like shape that joins nodes and links.",
     options: [
       {
         key: "display.organic",
-        name: "Organic rendering",
-        desc: "Draw nodes and links as one smooth membrane, so links melt into the nodes they join.",
+        name: "Organic look",
+        desc: "Draw nodes and links as one soft shape, with links flowing into the nodes they join. When off, links are plain lines.",
         type: "toggle",
       },
       {
         key: "display.organicStyle",
         name: "Style",
-        desc: "Cells gives each node a cell, with walls between neighbouring cells; goo is smooth.",
+        desc: "Cells gives each node its own cell, with walls between neighbours. Goo is one smooth shape.",
         type: "dropdown",
         options: { cells: "Cells", goo: "Goo" },
         when: organic,
@@ -392,7 +394,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.cellSize",
         name: "Cell size",
-        desc: "How far each cell reaches past its node.",
+        desc: "How far each node's cell reaches around it.",
         type: "slider",
         min: 0,
         max: 60,
@@ -403,7 +405,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.organicBlend",
         name: "Blend",
-        desc: "How far apart shapes start melting together, as a multiple of the default.",
+        desc: "How close shapes have to be before they merge. Higher values merge them from further apart.",
         type: "slider",
         min: 0.2,
         max: 4,
@@ -414,7 +416,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.organicGlow",
         name: "Glow",
-        desc: "Opacity of the soft halo round the membrane.",
+        desc: "Strength of the soft glow around the shape. 0 turns it off.",
         type: "slider",
         min: 0,
         max: 1,
@@ -426,21 +428,19 @@ export const SECTIONS: Section[] = [
   {
     id: "lens",
     heading: "Lens",
-    desc: "The fisheye lens that magnifies the graph under the mouse.",
+    desc: "The magnifying lens that enlarges the part of the graph you point at.",
     options: [
       {
         key: "display.lens",
-        name: "Lens",
-        desc:
-          "Focus magnifies the area under the mouse. Scroll holds the lens at the centre and " +
-          "scrolls the graph under it. Auto uses scroll on touch screens and focus otherwise.",
+        name: "Lens mode",
+        desc: "Follow pointer magnifies wherever the pointer is. Fixed in centre keeps the lens in the middle and you drag the graph under it. Automatic uses fixed in centre on touch screens.",
         type: "dropdown",
-        options: { auto: "Auto", focus: "Focus", scroll: "Scroll" },
+        options: { auto: "Automatic", focus: "Follow pointer", scroll: "Fixed in centre" },
       },
       {
         key: "display.lensMagnification",
         name: "Magnification",
-        desc: "How much bigger nodes are at the lens centre than in the plain layout.",
+        desc: "How much the lens enlarges nodes at its centre.",
         type: "slider",
         min: 1,
         max: 16,
@@ -449,8 +449,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensReach",
-        name: "Reach",
-        desc: "How far outside the graph the mouse starts drawing nodes towards itself.",
+        name: "Pull distance",
+        desc: "How far outside the graph the pointer starts pulling nodes towards it. 0 turns pulling off.",
         type: "slider",
         min: 0,
         max: 300,
@@ -460,8 +460,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensPull",
-        name: "Pull",
-        desc: "How strongly nodes are drawn towards a mouse approaching from outside.",
+        name: "Pull strength",
+        desc: "How strongly nodes are pulled towards a pointer that is just outside the graph.",
         type: "slider",
         min: 0,
         max: 0.9,
@@ -470,8 +470,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensLinkPull",
-        name: "Link pull",
-        desc: "How much a link near the lens shortens, as a fraction of its length.",
+        name: "Link shortening",
+        desc: "How much links near the lens shrink, bringing linked notes closer.",
         type: "slider",
         min: 0,
         max: 0.9,
@@ -479,8 +479,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensLinkPullRadius",
-        name: "Link pull radius",
-        desc: "How close the lens centre must come to a node for its links to start pulling in.",
+        name: "Link shortening range",
+        desc: "How close the lens has to come to a node before its links start to shrink.",
         type: "slider",
         min: 0,
         max: 400,
@@ -489,8 +489,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensInset",
-        name: "Inset",
-        desc: "Gap between the pane's edge and the box nodes are kept in.",
+        name: "Edge margin",
+        desc: "Space kept clear between the graph and the edges of the pane.",
         type: "slider",
         min: 0,
         max: 100,
@@ -499,8 +499,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensHideScale",
-        name: "Hide scale",
-        desc: "Nodes the lens shrinks below this fraction of their size fade out. 0 never hides them.",
+        name: "Hide small nodes",
+        desc: "Hide nodes the lens shrinks below this fraction of their normal size, so the edges stay tidy. 0 never hides them.",
         type: "slider",
         min: 0,
         max: 1,
@@ -508,8 +508,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensLabelRadius",
-        name: "Label radius",
-        desc: "No label is drawn further than this from the lens centre. 0 shows every label.",
+        name: "Label range",
+        desc: "Only show labels within this distance of the lens centre. 0 shows every label.",
         type: "slider",
         min: 0,
         max: 800,
@@ -519,7 +519,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.lensSmoothing",
         name: "Smoothing",
-        desc: "How gently the lens follows the mouse: 0 snaps, 0.95 drifts.",
+        desc: "How smoothly the lens follows the pointer. 0 keeps up instantly; higher values glide.",
         type: "slider",
         min: 0,
         max: 0.95,
@@ -527,8 +527,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensTransition",
-        name: "Transition",
-        desc: "How long the lens takes to blend in as the mouse enters the graph.",
+        name: "Fade-in time",
+        desc: "How long the lens takes to appear when the pointer moves onto the graph.",
         type: "slider",
         min: 0,
         max: 2000,
@@ -539,9 +539,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.lensSpread",
         name: "Neighbour spread",
-        desc:
-          "Scroll lens: the least gap between a selected node's neighbours, spread on rings round " +
-          "it. 0 leaves them to the physics.",
+        desc: "When you select a node, spread its neighbours around it at least this far apart. 0 lets them settle on their own.",
         type: "slider",
         min: 0,
         max: 100,
@@ -552,7 +550,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.scrollSpeed",
         name: "Scroll speed",
-        desc: "Scroll lens: how far the graph moves for each pixel a finger drags it.",
+        desc: "How far the graph moves when you drag it with a finger.",
         type: "slider",
         min: 0.1,
         max: 10,
@@ -563,9 +561,7 @@ export const SECTIONS: Section[] = [
       {
         key: "display.nodeSpacing",
         name: "Node spacing",
-        desc:
-          "The least room each node gets on screen. A graph that would be drawn tighter overflows " +
-          "the pane instead, and only the part in view is simulated. 0 always fits the whole graph.",
+        desc: "The least room each node gets. A graph too big to fit at this spacing extends past the pane, and you pan around it. 0 always fits the whole graph in the pane.",
         type: "slider",
         min: 0,
         max: 200,
@@ -574,8 +570,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "display.lensEdgePan",
-        name: "Edge pan",
-        desc: "Focus lens, on a graph bigger than the pane: how near an edge the mouse moves the view.",
+        name: "Pan at edges",
+        desc: "When the graph is bigger than the pane, moving the pointer this close to an edge pans the view. 0 turns it off.",
         type: "slider",
         min: 0,
         max: 200,
@@ -588,12 +584,12 @@ export const SECTIONS: Section[] = [
   {
     id: "forces",
     heading: "Forces",
-    desc: "The physics that lays the graph out, and when it stops.",
+    desc: "How the graph arranges itself, and when it stops moving.",
     options: [
       {
         key: "forces.centreForce",
         name: "Centre force",
-        desc: "Pulls every node towards the centre.",
+        desc: "Pulls every node towards the middle. Higher values make the graph more compact.",
         type: "slider",
         min: 0,
         max: 1,
@@ -602,7 +598,7 @@ export const SECTIONS: Section[] = [
       {
         key: "forces.repelForce",
         name: "Repel force",
-        desc: "Pushes all nodes away from one another.",
+        desc: "Pushes nodes apart. Higher values spread the graph out.",
         type: "slider",
         min: 0,
         max: 20,
@@ -611,7 +607,7 @@ export const SECTIONS: Section[] = [
       {
         key: "forces.linkForce",
         name: "Link force",
-        desc: "Pulls linked nodes towards each other.",
+        desc: "Pulls linked nodes together. Higher values keep them closer.",
         type: "slider",
         min: 0,
         max: 1,
@@ -620,7 +616,7 @@ export const SECTIONS: Section[] = [
       {
         key: "forces.linkDistance",
         name: "Link distance",
-        desc: "Length links settle at when nothing else pulls on them.",
+        desc: "The length links settle at.",
         type: "slider",
         min: 30,
         max: 500,
@@ -628,8 +624,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "forces.hoverRestHold",
-        name: "Rest hold",
-        desc: "While a node is hovered, how long the rest of the graph keeps moving before it settles.",
+        name: "Background settle time",
+        desc: "While a node is highlighted, how long the rest of the graph keeps moving before it stops.",
         type: "slider",
         min: 0,
         max: 10000,
@@ -638,8 +634,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "forces.hoverFocusHold",
-        name: "Focus hold",
-        desc: "While a node is hovered or dragged, how long its neighbourhood keeps moving.",
+        name: "Highlight settle time",
+        desc: "How long a highlighted or dragged node's neighbours keep moving before they stop.",
         type: "slider",
         min: 0,
         max: 10000,
@@ -648,8 +644,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "forces.hoverSettleFade",
-        name: "Settle fade",
-        desc: "How long settling, and the stops below, take to ease the motion down to nothing.",
+        name: "Slow-down time",
+        desc: "How long the graph takes to slow to a stop.",
         type: "slider",
         min: 0,
         max: 5000,
@@ -659,7 +655,7 @@ export const SECTIONS: Section[] = [
       {
         key: "forces.stopAfter",
         name: "Stop after",
-        desc: "Seconds the physics runs for after whatever last set it going. 0 never stops it so.",
+        desc: "Stop all movement this long after the graph was last disturbed. Never lets it run until it settles on its own.",
         type: "slider",
         min: 0,
         max: 60,
@@ -668,10 +664,8 @@ export const SECTIONS: Section[] = [
       },
       {
         key: "forces.stopEnergy",
-        name: "Stop energy",
-        desc:
-          "Percent of its peak energy at which the physics is brought to a stop. 0 never stops it " +
-          "so; much above 0.001 stops the first layout before it has unfolded.",
+        name: "Stop threshold",
+        desc: "Stop all movement once it has calmed to this percentage of its peak. Higher values stop sooner; above 0.001 the graph may stop before it has finished arranging itself. 0 turns this off.",
         type: "number",
         min: 0,
         max: 100,

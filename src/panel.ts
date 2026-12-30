@@ -2,7 +2,7 @@
 // Obsidian's own graph: Filters first (the search, attachments, existing files only, orphans), then
 // every other option, each section folding shut. Changes apply at once and are saved, as in the
 // settings tab, which shows the same options, and also the ones a button on the graph is for here
-// (tags: the tag toggle).
+// (tags: the tag toggle). On a touch screen, a tap anywhere outside it closes it (see view.ts).
 
 import { SearchComponent, Setting, debounce, setIcon } from "obsidian";
 import type DandelionPlugin from "./main";
@@ -68,12 +68,14 @@ export class GraphPanel {
         if (option.panel !== false) this.addOption(body, option);
       }
     }
-    new Setting(this.el.createDiv({ cls: "dandelion-panel-footer" })).addButton((b) =>
-      b.setButtonText("Restore defaults").onClick(async () => {
-        await this.plugin.resetGraphSettings(this.kind);
-        this.render();
-      }),
-    );
+    // A plain button, styled as Obsidian styles buttons, across the bottom of the panel.
+    const reset = this.el
+      .createDiv({ cls: "dandelion-panel-footer" })
+      .createEl("button", { cls: "dandelion-panel-reset", text: "Reset to defaults" });
+    reset.setAttribute("aria-label", "Set every option for this graph back to its default");
+    reset.addEventListener("click", () => {
+      void this.plugin.resetGraphSettings(this.kind).then(() => this.render());
+    });
     this.showApplicable();
     this.el.scrollTop = scroll;
   }

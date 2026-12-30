@@ -181,6 +181,25 @@ function slashShown(slash: Element): boolean {
   return shown;
 }
 
+/** The declarations of `property` in styles.css whose selectors match `el`, in file order. */
+function declared(el: Element, property: string): string[] {
+  const css = readFileSync("styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const found: string[] = [];
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const matches = (one: string) => {
+      try {
+        return el.matches(one.trim());
+      } catch {
+        return false; // a selector the test DOM can't match (:has)
+      }
+    };
+    if (!selector!.split(",").some(matches)) continue;
+    const value = new RegExp(`(?:^|;|\\s)${property}:\\s*([^;]+)`).exec(body!)?.[1];
+    if (value) found.push(value.trim());
+  }
+  return found;
+}
+
 describe("the plugin", () => {
   it("loads with the default settings, its views, commands and settings tab", async () => {
     const { env, plugin } = await loaded();
@@ -216,7 +235,7 @@ describe("the plugin", () => {
     expect(view.contentEl.querySelector("canvas")).toBeTruthy();
     env.setActive(null);
     await wait(20);
-    expect(view.contentEl.textContent).toContain("No note is open.");
+    expect(view.contentEl.textContent).toContain("Open a note to see its links.");
   });
 
   it("opens one global graph, and the tag toggle redraws it without tags", async () => {
@@ -308,9 +327,9 @@ describe("the toolbar and the global graph's settings panel", () => {
       "Filters",
       "Content",
       "Navigation",
-      "Hover",
+      "Highlighting",
       "Appearance",
-      "Organic membrane",
+      "Organic look",
       "Lens",
       "Forces",
     ]);
@@ -336,11 +355,72 @@ describe("the toolbar and the global graph's settings panel", () => {
     expect(names).toContain("Magnification");
     // Tags are shown and hidden by the tag button beside the gear, not from the panel.
     expect(names).not.toContain("Tags");
-    expect(names).toContain("Tag toggle button");
+    expect(names).toContain("Tag button");
+    expect(names).toContain("Label background");
     expect(names).toContain("Click to navigate");
     expect(toolbar.querySelector(".dandelion-panel-search input")).toBeTruthy();
     // The lens is still out of the way: the graph is redrawn under the pane, which stays.
     expect(plugin.panel.open).toBe(true);
+  });
+
+  it("closes the panel on a tap outside it on a touch screen, and keeps the tap from the graph", async () => {
+    const { env, plugin } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    const toolbar = view.contentEl.querySelector<HTMLElement>(".dandelion-toolbar")!;
+    toolbar.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
+    expect(toolbar.classList.contains("is-open")).toBe(true);
+    const canvas = view.contentEl.querySelector("canvas")!;
+    let reached = 0;
+    canvas.addEventListener("pointerdown", () => reached++);
+    const press = (target: Element, pointerType: string) =>
+      target.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType }),
+      );
+    // A mouse leaves it open, as on Obsidian's own graph, and the graph gets the press.
+    press(canvas, "mouse");
+    expect(toolbar.classList.contains("is-open")).toBe(true);
+    expect(reached).toBe(1);
+    // A tap inside the panel leaves it open.
+    press(toolbar.querySelector(".dandelion-panel-header")!, "touch");
+    expect(toolbar.classList.contains("is-open")).toBe(true);
+    // A tap on the graph closes it, remembered, and does nothing else.
+    press(canvas, "touch");
+    expect(toolbar.classList.contains("is-open")).toBe(false);
+    expect(plugin.panel.open).toBe(false);
+    expect(env.local.get("dandelion-panel")).toEqual({ open: false, folded: {} });
+    expect(reached).toBe(1);
+    // Closed, taps reach the graph.
+    press(canvas, "touch");
+    expect(reached).toBe(2);
+  });
+
+  it("resets the graph's options from a real button at the bottom of the panel", async () => {
+    const { env, plugin } = await loaded();
+    plugin.settings.globalGraph.display.lensMagnification = 9;
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    view.contentEl.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
+    const reset = view.contentEl.querySelector<HTMLButtonElement>(
+      ".dandelion-panel-footer > button.dandelion-panel-reset",
+    )!;
+    expect(reset.textContent).toBe("Reset to defaults");
+    // Not one of the toolbar's bare icon buttons, which lose Obsidian's button background.
+    expect(reset.closest(".dandelion-toolbar-row")).toBeNull();
+    expect(declared(reset, "background")).toEqual([]);
+    expect(declared(reset, "box-shadow")).toEqual([]);
+    // The graph's own buttons are bare icons.
+    const gear = view.contentEl.querySelector(".dandelion-panel-toggle")!;
+    expect(declared(gear, "background")).toEqual(["none"]);
+    // No option row gets a box of its own: the panel's rules take any away.
+    const row = view.contentEl.querySelector(".dandelion-panel .setting-item")!;
+    expect(declared(row, "background")).toEqual(["none"]);
+    expect(declared(row, "border")).toEqual(["none"]);
+    reset.click();
+    await wait(50);
+    expect(plugin.settings.globalGraph.display.lensMagnification).toBe(4);
   });
 
   it("applies the panel's changes to the graph, saves them, and tells the settings tab", async () => {
@@ -415,9 +495,9 @@ describe("the settings tab", () => {
       "page:Filters",
       "page:Content",
       "page:Navigation",
-      "page:Hover",
+      "page:Highlighting",
       "page:Appearance",
-      "page:Organic membrane",
+      "page:Organic look",
       "page:Lens",
       "page:Forces",
     ]);

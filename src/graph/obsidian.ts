@@ -14,6 +14,11 @@ export interface GraphDisplayOptions {
    * node. 0 keeps every label on one line.
    */
   labelWidth: number;
+  /**
+   * Opacity, 0 to 1, of a box in the background colour drawn behind each label, so a label stays
+   * readable where it crosses nodes, links or other labels. 0 draws none.
+   */
+  labelBackground: number;
   /** Node size multiplier. Obsidian's slider runs from 0.1 to 5. */
   nodeSize: number;
   /** Link thickness multiplier. Obsidian's slider runs from 0.1 to 5. */
@@ -209,6 +214,7 @@ export const defaultDisplayOptions: GraphDisplayOptions = {
   arrows: false,
   textFadeThreshold: -1,
   labelWidth: 10,
+  labelBackground: 0.6,
   nodeSize: 1,
   linkThickness: 3,
   imageSize: 2,

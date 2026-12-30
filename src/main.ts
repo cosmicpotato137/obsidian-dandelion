@@ -100,7 +100,7 @@ export default class DandelionPlugin extends Plugin {
     });
     this.addCommand({
       id: "toggle-tags",
-      name: "Show or hide tags",
+      name: "Toggle tags",
       callback: () => void this.toggleTags(),
     });
     this.settingTab = new DandelionSettingTab(this.app, this);

@@ -57,8 +57,17 @@ export const ARROW_STRIDE = 9;
  * (-1 for a node without an image).
  */
 export const NODE_STRIDE = 14;
-/** top-left (2), size (2), uv rect (4), alpha (negative: not cut off by the label clip). */
-export const LABEL_STRIDE = 9;
+/**
+ * top-left (2), size (2), uv rect (4), alpha (negative: not cut off by the label clip), scale (how
+ * much the label is enlarged, which its background's padding grows with).
+ */
+export const LABEL_STRIDE = 10;
+
+/**
+ * A label's background, in CSS pixels at scale 1: how far it reaches past the text across and up
+ * and down, and the radius of its corners.
+ */
+export const LABEL_BACKGROUND_PAD: [number, number, number] = [3, 1, 3];
 
 export const SHAPE_DISC = 0;
 export const SHAPE_DIAMOND = 1;
@@ -195,6 +204,11 @@ export interface SceneOptions {
   arrows: boolean;
   textFadeThreshold: number;
   focusOnHover: boolean;
+  /**
+   * Opacity, 0 to 1, of the box drawn in the background colour behind each label, so labels stay
+   * readable over nodes and links. 0 draws none.
+   */
+  labelBackground?: number;
 }
 
 export interface ScenePalette {
@@ -274,6 +288,8 @@ export interface Scene {
   /** Half the width of plain lines, in CSS pixels. */
   lineHalfWidth: number;
   labelColor: RGB;
+  /** The background behind labels: colour and opacity (0: none). */
+  labelBackground: [number, number, number, number];
   /**
    * Circle (centre x, centre y, radius, in CSS pixels) outside which the renderer cuts label text
    * off, pixel by pixel; a radius of 0 cuts nothing.
@@ -307,6 +323,7 @@ export function createScene(): Scene {
     membrane: null,
     lineHalfWidth: 0,
     labelColor: [0, 0, 0],
+    labelBackground: [0, 0, 0, 0],
     labelClip: [0, 0, 0],
     layers: [createLayer(), createLayer(), createLayer()],
     labels: new InstanceBuffer(LABEL_STRIDE),
@@ -621,6 +638,7 @@ export function buildScene(input: SceneInput, scene: Scene = createScene()): Sce
   };
 
   scene.labelColor = palette.dark;
+  scene.labelBackground = [...palette.light, clamp(opts.labelBackground ?? 0, 0, 1)];
   const clip = input.labelClip;
   scene.labelClip = clip && clip.radius > 0 ? [clip.x, clip.y, clip.radius] : [0, 0, 0];
   for (const layer of scene.layers) {
@@ -902,4 +920,5 @@ function pushLabel(
   d[o + 6] = rect.u1;
   d[o + 7] = rect.v1;
   d[o + 8] = unclipped ? -alpha : alpha;
+  d[o + 9] = scale;
 }
