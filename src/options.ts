@@ -13,6 +13,11 @@ export type Option = {
   desc: string;
   /** Shown only while this holds for the graph's settings. */
   when?: (cfg: Cfg) => boolean;
+  /**
+   * False leaves it out of the global graph's panel, which has a control of its own for it (a
+   * button on the graph); the settings tab still shows it.
+   */
+  panel?: boolean;
 } & (
   | { type: "toggle" }
   | { type: "slider"; min: number; max: number; step: number; format?: (v: number) => string }
@@ -61,6 +66,8 @@ export const SECTIONS: Section[] = [
         name: "Tags",
         desc: "Show a node for each tag, linked to the notes tagged with it.",
         type: "toggle",
+        // The tag toggle button on the graph shows and hides them there.
+        panel: false,
       },
       {
         key: "showAttachments",
@@ -131,7 +138,7 @@ export const SECTIONS: Section[] = [
   {
     id: "navigation",
     heading: "Navigation",
-    desc: "Dragging, zooming, and the home and locate buttons.",
+    desc: "Clicks and taps, dragging, zooming, and the home and locate buttons.",
     options: [
       {
         key: "drag",
@@ -192,6 +199,16 @@ export const SECTIONS: Section[] = [
         name: "Open on the current note",
         desc: "Highlight the current note as soon as the graph is drawn, as the home button does.",
         type: "toggle",
+      },
+      {
+        key: "clickToNavigate",
+        name: "Click to navigate",
+        desc:
+          "Highlight a node only by clicking it, and open it by clicking it again. A click on a " +
+          "highlighted neighbour highlights that one, and a click anywhere else clears the " +
+          "highlight. Off, resting the mouse on a node highlights it and a click opens it.",
+        type: "toggle",
+        when: (c) => c.hover,
       },
       {
         key: "tapAction",

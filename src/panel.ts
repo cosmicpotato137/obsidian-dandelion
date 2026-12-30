@@ -1,7 +1,8 @@
 // The global graph's settings panel, opened from the gear in its toolbar, like the panel on
-// Obsidian's own graph: Filters first (the search, tags, attachments, existing files only, orphans),
-// then every other option, each section folding shut. Changes apply at once and are saved, as in
-// the settings tab, which shows the same options.
+// Obsidian's own graph: Filters first (the search, attachments, existing files only, orphans), then
+// every other option, each section folding shut. Changes apply at once and are saved, as in the
+// settings tab, which shows the same options, and also the ones a button on the graph is for here
+// (tags: the tag toggle).
 
 import { SearchComponent, Setting, debounce, setIcon } from "obsidian";
 import type DandelionPlugin from "./main";
@@ -63,7 +64,9 @@ export class GraphPanel {
         }
       });
       fold();
-      for (const option of section.options) this.addOption(body, option);
+      for (const option of section.options) {
+        if (option.panel !== false) this.addOption(body, option);
+      }
     }
     new Setting(this.el.createDiv({ cls: "dandelion-panel-footer" })).addButton((b) =>
       b.setButtonText("Restore defaults").onClick(async () => {

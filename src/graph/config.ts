@@ -56,6 +56,14 @@ export interface GraphConfig {
   hover: boolean;
   /** Dim everything but the hovered node's neighbourhood. */
   focusOnHover: boolean;
+  /**
+   * With a mouse (the "focus" lens), highlight a node only when it is clicked, as tapAction
+   * "select" does for taps: resting the mouse on a node highlights nothing, the first click on a
+   * node highlights it, a click on it again opens it, a click on a highlighted neighbour highlights
+   * that one, and a click anywhere else only clears the highlight. Off, resting the mouse on a node
+   * highlights it (after `hoverDelay`) and a click opens it at once. Ignored with `hover` off.
+   */
+  clickToNavigate: boolean;
   /** What a tap on a node does on a touch screen: open it, or select it first. */
   tapAction: "open" | "select";
   /**
@@ -98,6 +106,7 @@ export const localGraphDefaults: GraphConfig = {
   removeTags: [],
   hover: false,
   focusOnHover: false,
+  clickToNavigate: false,
   tapAction: "open",
   search: "",
   showAttachments: false,
@@ -107,8 +116,9 @@ export const localGraphDefaults: GraphConfig = {
   forces: { ...defaultForceOptions },
 };
 
-// The whole graph, focusing on a hovered neighbourhood, and taps select. It zooms, and it opens on
-// the current note, highlighted, with buttons that go to the home note and back to it.
+// The whole graph, focusing on a highlighted neighbourhood, and clicks and taps select. It zooms,
+// and it opens on the current note, highlighted, with buttons that go to the home note and back
+// to it.
 export const globalGraphDefaults: GraphConfig = {
   ...localGraphDefaults,
   drag: true,
@@ -116,6 +126,7 @@ export const globalGraphDefaults: GraphConfig = {
   depth: -1,
   removeTags: ["#"],
   focusOnHover: true,
+  clickToNavigate: true,
   tapAction: "select",
   zoom: true,
   homeButton: true,

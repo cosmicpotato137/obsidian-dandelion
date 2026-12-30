@@ -223,6 +223,7 @@ describe("renderGraph", () => {
       attach: (x) => (handle = x),
       config: mergeGraphConfig(globalGraphDefaults, {
         focusCurrent: false,
+        clickToNavigate: false,
         display: { lens: "focus", lensMagnification: 1, hoverDelay: 0 },
       }),
     });
@@ -247,6 +248,81 @@ describe("renderGraph", () => {
     canvas.dispatchEvent(new PointerEvent("pointerup", init));
     expect(h.opened).toEqual(["index.md"]);
     expect(handle).toBeTruthy();
+    teardown();
+  });
+
+  it("with clickToNavigate, highlights a clicked node, opens it on a second click, and clears on a click off it", async () => {
+    let handle: GraphHandle | null = null;
+    const h = host({
+      attach: (x) => (handle = x),
+      // The global graph's default; no delay, so a hover would highlight at once.
+      config: mergeGraphConfig(globalGraphDefaults, {
+        focusCurrent: false,
+        display: { lens: "focus", lensMagnification: 1, hoverDelay: 0 },
+      }),
+    });
+    expect(h.config.clickToNavigate).toBe(true);
+    const teardown = await renderGraph(container, h);
+    await wait(400);
+    const canvas = container.querySelector("canvas")!;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: W, height: H }) as DOMRect;
+    const nodes = lastNodes();
+    // The first node drawn (model order: notes first, so index.md).
+    const x = nodes[0]!;
+    const y = nodes[1]!;
+    // A spot well clear of every node and of the edges (where the mouse would pan the view).
+    let empty: [number, number] | null = null;
+    for (let ex = 80; ex <= W - 80 && !empty; ex += 5) {
+      for (let ey = 80; ey <= H - 80 && !empty; ey += 5) {
+        let clear = true;
+        for (let i = 0; i < nodes.length; i += 14) {
+          const gap = Math.hypot(ex - nodes[i]!, ey - nodes[i + 1]!) - nodes[i + 2]!;
+          if (gap < 30) clear = false;
+        }
+        if (clear) empty = [ex, ey];
+      }
+    }
+    expect(empty).toBeTruthy();
+    const at = (px: number, py: number) => ({
+      clientX: px,
+      clientY: py,
+      pointerId: 1,
+      pointerType: "mouse",
+      button: 0,
+      bubbles: true,
+    });
+    const click = (px: number, py: number) => {
+      canvas.dispatchEvent(new PointerEvent("pointerdown", at(px, py)));
+      canvas.dispatchEvent(new PointerEvent("pointerup", at(px, py)));
+    };
+    // Resting on a node highlights nothing.
+    canvas.dispatchEvent(new PointerEvent("pointermove", at(x, y)));
+    await wait(100);
+    expect(handle!.hovered()).toBeNull();
+    // The first click highlights it, without opening it.
+    click(x, y);
+    expect(handle!.hovered()).toBe("index.md");
+    expect(h.opened).toEqual([]);
+    // The highlight stays when the mouse leaves the canvas, and wherever it goes.
+    canvas.dispatchEvent(new PointerEvent("pointerleave", at(W + 50, y)));
+    await wait(100);
+    expect(handle!.hovered()).toBe("index.md");
+    canvas.dispatchEvent(new PointerEvent("pointermove", at(empty![0], empty![1])));
+    // Long enough for the lens to have let go of the pull from outside.
+    await wait(1000);
+    expect(handle!.hovered()).toBe("index.md");
+    // A second click on it opens it (it is pinned where it was clicked).
+    canvas.dispatchEvent(new PointerEvent("pointermove", at(x, y)));
+    click(x, y);
+    expect(h.opened).toEqual(["index.md"]);
+    expect(handle!.hovered()).toBe("index.md");
+    // A click on empty space only clears the highlight.
+    canvas.dispatchEvent(new PointerEvent("pointermove", at(empty![0], empty![1])));
+    click(empty![0], empty![1]);
+    expect(handle!.hovered()).toBeNull();
+    expect(h.opened).toEqual(["index.md"]);
+    await wait(100);
+    expect(handle!.hovered()).toBeNull();
     teardown();
   });
 });

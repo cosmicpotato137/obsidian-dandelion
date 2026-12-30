@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The plugin as Obsidian runs it, against the stand-in API in __mocks__/obsidian.ts: loading,
 // opening both views, following the open note, the tag toggle, and the settings tab.
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TFile } from "obsidian";
 // The stand-in's record of the controls the classic tab made (typed here, as tsc sees the real API).
@@ -163,6 +164,23 @@ function command(env: ReturnType<typeof fakeApp>, id: string) {
   return env.app.registered.commands.find((c) => c.id === id)!.callback();
 }
 
+/**
+ * Whether styles.css shows the tag toggle's slash, `slash`, where it is in the page now: the last
+ * rule for the slash that selects it says (none: shown).
+ */
+function slashShown(slash: Element): boolean {
+  // Tests run from the project folder.
+  const css = readFileSync("styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  let shown = true;
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    if (!selector!.includes("graph-tags-toggle-slash") || !slash.matches(selector!.trim()))
+      continue;
+    const display = /display:\s*([\w-]+)/.exec(body!)?.[1];
+    if (display) shown = display !== "none";
+  }
+  return shown;
+}
+
 describe("the plugin", () => {
   it("loads with the default settings, its views, commands and settings tab", async () => {
     const { env, plugin } = await loaded();
@@ -213,11 +231,24 @@ describe("the plugin", () => {
         (b) => b.dataset["icon"] + ":" + b.getAttribute("aria-pressed"),
       );
     expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:false", "settings:false"]);
-    view.contentEl.querySelector<HTMLButtonElement>(".graph-tags-toggle")!.click();
+    const toggle = () => view.contentEl.querySelector<HTMLButtonElement>(".graph-tags-toggle")!;
+    const slash = () => toggle().querySelector(".graph-tags-toggle-slash")!;
+    // Struck through only while tags are hidden, in the toolbar beside the graph.
+    expect(slashShown(slash())).toBe(false);
+    toggle().click();
     expect(plugin.hideTags).toBe(true);
     expect(env.local.get("dandelion-hide-tags")).toBe(true);
     await wait(100);
     expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:true", "settings:false"]);
+    expect(slashShown(slash())).toBe(true);
+    expect(drawnIds(view).filter((id) => id.startsWith("#"))).toEqual([]);
+    // And back again.
+    toggle().click();
+    expect(plugin.hideTags).toBe(false);
+    await wait(100);
+    expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:false", "settings:false"]);
+    expect(slashShown(slash())).toBe(false);
+    expect(drawnIds(view)).toContain("#start");
     expect(gl.errors).toEqual([]);
   });
 
@@ -303,6 +334,10 @@ describe("the toolbar and the global graph's settings panel", () => {
     );
     expect(names).toContain("Orphans");
     expect(names).toContain("Magnification");
+    // Tags are shown and hidden by the tag button beside the gear, not from the panel.
+    expect(names).not.toContain("Tags");
+    expect(names).toContain("Tag toggle button");
+    expect(names).toContain("Click to navigate");
     expect(toolbar.querySelector(".dandelion-panel-search input")).toBeTruthy();
     // The lens is still out of the way: the graph is redrawn under the pane, which stays.
     expect(plugin.panel.open).toBe(true);

@@ -192,11 +192,12 @@
   justify-content: flex-end;
 }
 
-/* The slash through the tag only shows while tags are hidden. */
-.dandelion-graph .graph-tags-toggle .graph-tags-toggle-slash {
+/* The slash through the tag only shows while tags are hidden. The button is in the view's
+   toolbar, beside the graph rather than in it (or in the graph's own row without one). */
+.dandelion-view .graph-tags-toggle .graph-tags-toggle-slash {
   display: none;
 }
 
-.dandelion-graph .graph-tags-toggle[aria-pressed="true"] .graph-tags-toggle-slash {
+.dandelion-view .graph-tags-toggle[aria-pressed="true"] .graph-tags-toggle-slash {
   display: inline;
 }

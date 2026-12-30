@@ -43,6 +43,12 @@ Click a note to open it (Ctrl/Cmd-click for a new tab), a tag to search for it, 
 open it in the browser. With the Page preview core plugin on, hovering a note with Ctrl/Cmd held
 previews it.
 
+On the global graph a click highlights first (**Click to navigate**, under Navigation): resting
+the mouse on a node highlights nothing, the first click on a node highlights it and its
+neighbours, and a second click opens it. Clicking a highlighted neighbour highlights that one
+instead, and clicking anywhere else only clears the highlight. Taps on a touch screen do the same
+(**Tap action**). Turn it off to highlight whatever the mouse rests on, and open with one click.
+
 Notes you have opened are drawn in the visited colour, as visited pages are on a Quartz site;
 the first time, the notes opened recently count. The graphs follow the last Markdown note opened:
 images, PDFs and canvases leave them where they were.
@@ -51,7 +57,9 @@ A graph's buttons sit in a small pane in its top right corner. On the global gra
 opens a settings panel under them, like the one on Obsidian's own graph: **Filters** first, then
 the rest of the options in sections that fold shut. Changes apply at once and are saved, as in
 the settings tab. Hover an option's name for what it does. The panel stays open (or shut), and
-its sections as you left them.
+its sections as you left them. Tags have no switch there: the tag button beside the gear shows
+and hides them (the settings tab still has **Tags**, which takes the tag nodes and the button
+away altogether).
 
 ### Filters
 
@@ -62,9 +70,10 @@ As on Obsidian's graph:
   leaves notes out, `OR` finds either, `( ... )` groups. `file:`, `path:` and `content:` look only
   there, `tag:#t` finds #t and the tags nested in it, `line:( ... )` needs every term on one line,
   and `[property]` / `[property:value]` look at the frontmatter. The current note is always shown.
-- **Tags**, **Attachments** (files that aren't notes, such as images and PDFs, that notes link to),
-  **Existing files only** (off, links to notes that don't exist yet are nodes too; clicking one
-  makes the note) and **Orphans** (nodes with no links in the graph).
+- **Tags** (in the settings tab; on the global graph, its tag button), **Attachments** (files that
+  aren't notes, such as images and PDFs, that notes link to), **Existing files only** (off, links
+  to notes that don't exist yet are nodes too; clicking one makes the note) and **Orphans** (nodes
+  with no links in the graph).
 - **Depth**: how many links from the current note to show (all, on the global graph).
 
 ## Settings
