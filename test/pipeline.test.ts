@@ -237,6 +237,31 @@ describe("buildGraphModel", () => {
     expect(model.nodes.map((n) => n.id).sort()).toEqual(["#t", "a.md", "b.md"]);
   });
 
+  it("leaves out nodes with no links when orphans are off, but never the current note", () => {
+    const lonely = content({
+      "a.md": { title: "A", links: ["b.md"] },
+      "b.md": { title: "B" },
+      "c.md": { title: "C" },
+      "d.md": { title: "D" },
+    });
+    const input = {
+      data: lonely,
+      externalLinks: {},
+      slug: "d.md",
+      depth: -1,
+      showTags: false,
+      removeTags: [],
+      nodeSize: 1,
+    };
+    const ids = (showOrphans?: boolean) =>
+      buildGraphModel({ ...input, showOrphans })
+        .nodes.map((n) => n.id)
+        .sort();
+    expect(ids()).toEqual(["a.md", "b.md", "c.md", "d.md"]);
+    expect(ids(true)).toEqual(["a.md", "b.md", "c.md", "d.md"]);
+    expect(ids(false)).toEqual(["a.md", "b.md", "d.md"]);
+  });
+
   it("never confuses a note's path with a tag", () => {
     const tricky = content({
       "#t.md": { title: "Hash", links: ["tags/t.md"] },

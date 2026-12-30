@@ -51,7 +51,7 @@ beforeEach(() => {
 function fakeApp() {
   const notes: Record<string, { links: string[]; tags: string[]; text: string }> = {
     "index.md": { links: ["a.md"], tags: ["#start"], text: "[site](https://example.com)" },
-    "a.md": { links: ["b.md"], tags: [], text: "" },
+    "a.md": { links: ["b.md", "pic.png"], tags: [], text: "A picture: ![[pic.png]]" },
     "b.md": { links: [], tags: ["#start"], text: "" },
     "c.md": { links: ["b.md"], tags: [], text: "" },
   };
@@ -77,6 +77,7 @@ function fakeApp() {
   const local = new Map<string, unknown>();
   let active: TFile | null = files.get("a.md")!;
   const opened: string[] = [];
+  const linked: string[] = [];
   const triggered: unknown[] = [];
   const workspaceRoot = document.createElement("div");
   document.body.appendChild(workspaceRoot);
@@ -94,7 +95,8 @@ function fakeApp() {
     metadataCache: {
       resolvedLinks: Object.fromEntries(
         Object.entries(notes).map(([p, n]) => [p, Object.fromEntries(n.links.map((l) => [l, 1]))]),
-      ),
+      ) as Record<string, Record<string, number>>,
+      unresolvedLinks: { "c.md": { "Not yet": 1 } } as Record<string, Record<string, number>>,
       getFileCache: (f: TFile) => ({ tags: notes[f.path]!.tags.map((tag) => ({ tag })) }),
       getFirstLinkpathDest: (l: string) => files.get(l) ?? files.get(l + ".md") ?? null,
       on,
@@ -113,6 +115,9 @@ function fakeApp() {
         },
       }),
       getRightLeaf: () => newLeaf(),
+      openLinkText: async (linktext: string) => {
+        linked.push(linktext);
+      },
       revealLeaf: async () => undefined,
     },
     loadLocalStorage: (k: string) => local.get(k) ?? null,
@@ -138,6 +143,7 @@ function fakeApp() {
     leaves,
     local,
     opened,
+    linked,
     triggered,
     setActive: (p: string | null) => {
       active = p ? files.get(p)! : null;
@@ -203,15 +209,15 @@ describe("the plugin", () => {
     await wait(100);
     const view = env.leaves[0]!.view!;
     const buttons = () =>
-      [...view.contentEl.querySelectorAll<HTMLElement>(".graph-controls button")].map(
+      [...view.contentEl.querySelectorAll<HTMLElement>(".dandelion-toolbar button")].map(
         (b) => b.dataset["icon"] + ":" + b.getAttribute("aria-pressed"),
       );
-    expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:false"]);
+    expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:false", "settings:false"]);
     view.contentEl.querySelector<HTMLButtonElement>(".graph-tags-toggle")!.click();
     expect(plugin.hideTags).toBe(true);
     expect(env.local.get("dandelion-hide-tags")).toBe(true);
     await wait(100);
-    expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:true"]);
+    expect(buttons()).toEqual(["home:null", "locate-fixed:null", "tag:true", "settings:false"]);
     expect(gl.errors).toEqual([]);
   });
 
@@ -232,6 +238,123 @@ describe("the plugin", () => {
   });
 });
 
+/** The IDs of the nodes the view's graph holds. */
+function drawnIds(view: GraphView): string[] {
+  const handle = (view as unknown as { handle: { positions(): Record<string, unknown> } }).handle;
+  return Object.keys(handle.positions()).sort();
+}
+
+describe("the toolbar and the global graph's settings panel", () => {
+  it("keeps the graph's buttons in one pane, that outlasts a redraw", async () => {
+    const { env } = await loaded();
+    await command(env, "open-local-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    const toolbar = view.contentEl.querySelector(".dandelion-toolbar")!;
+    const icons = () =>
+      [...toolbar.querySelectorAll<HTMLElement>("button")].map((b) => b.dataset["icon"]);
+    expect(icons()).toEqual(["tag", "maximize-2"]);
+    // Obsidian styles its own graph's settings panel as `.graph-controls`: not used here.
+    expect(view.contentEl.querySelector(".graph-controls")).toBeNull();
+    env.setActive("c.md");
+    await wait(100);
+    expect(view.contentEl.querySelector(".dandelion-toolbar")).toBe(toolbar);
+    expect(icons()).toEqual(["tag", "maximize-2"]);
+  });
+
+  it("opens the panel from the gear: Filters first and open, every option, remembered", async () => {
+    const { env, plugin } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    const toolbar = view.contentEl.querySelector<HTMLElement>(".dandelion-toolbar")!;
+    expect(toolbar.classList.contains("is-open")).toBe(false);
+    toolbar.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
+    expect(toolbar.classList.contains("is-open")).toBe(true);
+    expect(env.local.get("dandelion-panel")).toEqual({ open: true, folded: {} });
+    const sections = [...toolbar.querySelectorAll<HTMLElement>(".dandelion-panel-section")];
+    expect(sections.map((s) => s.querySelector(".dandelion-panel-heading")!.textContent)).toEqual([
+      "Filters",
+      "Content",
+      "Navigation",
+      "Hover",
+      "Appearance",
+      "Organic membrane",
+      "Lens",
+      "Forces",
+    ]);
+    expect(sections.map((s) => s.classList.contains("is-folded"))).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    // Unfolding one is remembered.
+    sections[6]!.querySelector<HTMLElement>(".dandelion-panel-header")!.click();
+    expect(sections[6]!.classList.contains("is-folded")).toBe(false);
+    expect(env.local.get("dandelion-panel")).toEqual({ open: true, folded: { lens: false } });
+    // A row for each option: the filters' search box, and a setting for every other one.
+    const names = [...toolbar.querySelectorAll(".setting-item-name")].map((n) =>
+      n.firstChild?.textContent?.trim(),
+    );
+    expect(names).toContain("Orphans");
+    expect(names).toContain("Magnification");
+    expect(toolbar.querySelector(".dandelion-panel-search input")).toBeTruthy();
+    // The lens is still out of the way: the graph is redrawn under the pane, which stays.
+    expect(plugin.panel.open).toBe(true);
+  });
+
+  it("applies the panel's changes to the graph, saves them, and tells the settings tab", async () => {
+    const { env, plugin } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    expect(drawnIds(view)).toContain("c.md");
+    let told = 0;
+    plugin.settingTab!.settingsChanged = () => told++;
+    view.contentEl.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
+    const search = made.filter((c) => c.kind === "search").at(-1)!.control;
+    (search.changed as (v: string) => void)("path:index OR file:a.md");
+    await wait(450);
+    expect(plugin.settings.globalGraph.search).toBe("path:index OR file:a.md");
+    expect(told).toBe(1);
+    await wait(400);
+    expect(drawnIds(view).filter((id) => id.endsWith(".md"))).toEqual(["a.md", "index.md"]);
+    const saved = (plugin as unknown as { stored: { globalGraph: { search: string } } }).stored;
+    expect(saved.globalGraph.search).toBe("path:index OR file:a.md");
+  });
+
+  it("shows attachments and notes that don't exist yet when asked to, and opens them", async () => {
+    const { env, plugin } = await loaded();
+    plugin.settings.globalGraph.showAttachments = true;
+    plugin.settings.globalGraph.hideUnresolved = false;
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    expect(drawnIds(view)).toContain("pic.png");
+    expect(drawnIds(view)).toContain("?Not yet");
+    const open = (view as unknown as { openNode(n: object, e: object): void }).openNode.bind(view);
+    open({ id: "?Not yet", text: "Not yet", tag: false, external: false }, {});
+    expect(env.linked).toEqual(["Not yet"]);
+  });
+
+  it("leaves out orphans when asked to", async () => {
+    const { env, plugin } = await loaded();
+    plugin.settings.globalGraph.showTags = false;
+    plugin.settings.globalGraph.showExternalLinks = false;
+    plugin.settings.globalGraph.search = "-file:b.md";
+    plugin.settings.globalGraph.showOrphans = false;
+    await command(env, "open-global-graph");
+    await wait(100);
+    // c.md links only to b.md, which the search leaves out; a.md is the current note.
+    expect(drawnIds(env.leaves[0]!.view!)).toEqual(["a.md", "index.md"]);
+  });
+});
+
 describe("the settings tab", () => {
   function controls(items: SettingDefinitionItem[], out: { key: string; type: string }[] = []) {
     for (const item of items) {
@@ -244,6 +367,26 @@ describe("the settings tab", () => {
     }
     return out;
   }
+
+  it("has a page for each graph, holding a page for each section of its options", async () => {
+    const { env } = await loaded();
+    const tab = env.app.registered.tabs[0] as DandelionSettingTab;
+    // Graphs > Global graph > (its sections) > pages.
+    type Item = { type?: string; name?: string; items?: Item[] };
+    const [graphs] = tab.getSettingDefinitions() as unknown as Item[];
+    expect(graphs!.items!.map((p) => p.name)).toEqual(["Local graph", "Global graph"]);
+    const pages = graphs!.items![1]!.items![0]!.items!;
+    expect(pages.map((p) => p.type + ":" + p.name)).toEqual([
+      "page:Filters",
+      "page:Content",
+      "page:Navigation",
+      "page:Hover",
+      "page:Appearance",
+      "page:Organic membrane",
+      "page:Lens",
+      "page:Forces",
+    ]);
+  });
 
   it("has a control for every graph option, each a setting of the right type", async () => {
     const { env, plugin } = await loaded();

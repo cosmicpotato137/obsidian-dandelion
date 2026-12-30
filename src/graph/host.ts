@@ -32,6 +32,15 @@ export interface GraphHost {
   homeId: string | null;
   /** Whether tags are hidden by the tag toggle. */
   hideTags: boolean;
+  /** Nodes that are attachments or notes that don't exist yet, by ID, coloured as such. */
+  kinds?: Record<string, "attachment" | "unresolved">;
+  /**
+   * A toolbar of the host's own for the graph's buttons, which outlasts the graph: they go at the
+   * start of `buttons`, and are taken out again when the graph is torn down. The lens leaves the
+   * graph plain while the mouse is anywhere over `area`. Without one, the graph puts its buttons
+   * in a row in its own top right corner.
+   */
+  toolbar?: { buttons: HTMLElement; area: HTMLElement };
   /** Where to start nodes, by ID, in world coordinates (from an earlier render). */
   positions?: Record<string, [number, number]>;
   /**

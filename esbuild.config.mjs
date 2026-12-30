@@ -20,6 +20,8 @@ const context = await esbuild.context({
     ...builtinModules,
     ...builtinModules.map((m) => `node:${m}`),
   ],
+  // The ribbon icon, src/icon.svg, is bundled as its text.
+  loader: { ".svg": "text" },
   format: "cjs",
   target: "es2022",
   logLevel: "info",

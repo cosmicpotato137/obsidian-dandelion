@@ -104,7 +104,7 @@ describe("renderGraph", () => {
       "https://example.com",
       "index.md",
     ]);
-    const icons = [...container.querySelectorAll<HTMLElement>(".graph-controls button")].map(
+    const icons = [...container.querySelectorAll<HTMLElement>(".dandelion-controls button")].map(
       (b) => b.dataset["icon"],
     );
     expect(icons).toEqual(["home", "locate-fixed", "tag"]);
@@ -136,7 +136,7 @@ describe("renderGraph", () => {
     );
     await wait(50);
     expect(Object.keys(handle!.positions()).sort()).toEqual(["a.md", "c.md"]);
-    const buttons = container.querySelectorAll<HTMLButtonElement>(".graph-controls button");
+    const buttons = container.querySelectorAll<HTMLButtonElement>(".dandelion-controls button");
     expect([...buttons].map((b) => b.dataset["icon"])).toEqual(["tag", "maximize-2"]);
     buttons[1]!.click();
     expect(global).toBe(1);

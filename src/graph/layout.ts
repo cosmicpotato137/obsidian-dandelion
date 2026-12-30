@@ -69,6 +69,11 @@ export interface GraphModelInput {
   linkImages?: Record<string, string | undefined>;
   /** How much bigger a node with an image is than a plain one. Defaults to 1. */
   imageSize?: number;
+  /**
+   * Keep nodes that have no links in the graph (Obsidian's "Orphans" filter). Defaults to true;
+   * the current note is kept either way.
+   */
+  showOrphans?: boolean;
 }
 
 /** What a tag node's ID starts with. A note's ID is its path, which ends in `.md`. */
@@ -200,6 +205,15 @@ export function buildGraphModel(input: GraphModelInput): GraphModel {
     if (source && target) graphLinks.push({ source, target });
   }
 
+  if (input.showOrphans === false) {
+    const linked = new Set<GraphNode>();
+    for (const l of graphLinks) {
+      linked.add(l.source);
+      linked.add(l.target);
+    }
+    const kept = nodes.filter((n) => linked.has(n) || n.id === slug);
+    return { nodes: kept, links: graphLinks, linkKeys };
+  }
   return { nodes, links: graphLinks, linkKeys };
 }
 

@@ -1,7 +1,9 @@
 import { addIcon, debounce, Plugin, requestUrl, TFile, type App } from "obsidian";
 import { tagKey } from "./graph/layout";
+import iconSvg from "./icon.svg";
 import { defaultSettings, mergeSettings, type DandelionSettings, type GraphKind } from "./settings";
 import { DandelionSettingTab } from "./settingsTab";
+import { filterVault, type FilteredVault } from "./filter";
 import { VaultIndex, type ReadOptions, type VaultData } from "./vault";
 import {
   GLOBAL_VIEW,
@@ -12,19 +14,8 @@ import {
   LocalGraphView,
 } from "./view";
 
-// A dandelion clock, drawn for a 100 x 100 box as `addIcon` wants.
-const ICON =
-  '<g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">' +
-  '<path d="M50 40 V96"/>' +
-  [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]
-    .map((deg) => {
-      const a = (deg * Math.PI) / 180;
-      const x = (50 + 27 * Math.cos(a)).toFixed(1);
-      const y = (32 + 27 * Math.sin(a)).toFixed(1);
-      return `<path d="M50 32 L${x} ${y}"/><circle cx="${x}" cy="${y}" r="3"/>`;
-    })
-    .join("") +
-  "</g>";
+// `addIcon` wraps what it is given in its own 100 x 100 <svg>: the file's, and its comment, go.
+const ICON = iconSvg.replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, "").trim();
 
 const IMAGE_TYPES: Record<string, string> = {
   apng: "image/apng",
@@ -48,6 +39,13 @@ type WithInternalPlugins = App & {
   internalPlugins?: { getPluginById?(id: string): { instance?: GlobalSearch } | null };
 };
 
+/** The global graph's settings panel, as it is kept between sessions. */
+export interface PanelState {
+  open: boolean;
+  /** Section IDs (see options.ts) folded shut; Filters is open and the rest shut unless set. */
+  folded: Record<string, boolean>;
+}
+
 export default class DandelionPlugin extends Plugin {
   override settings: DandelionSettings = defaultSettings();
   /** The current note's path: the last Markdown file opened, or null when none is open. */
@@ -56,10 +54,12 @@ export default class DandelionPlugin extends Plugin {
   visited = new Set<string>();
   /** Whether the tag toggle hides tags, kept per vault on this device. */
   hideTags = false;
+  /** The global graph's settings panel: whether it is open, and which sections are folded. */
+  panel: PanelState = { open: false, folded: {} };
+  settingTab: DandelionSettingTab | null = null;
 
   private index!: VaultIndex;
   private data: Promise<VaultData> | null = null;
-  private signature: string | null = null;
   // Vault files of link images, by the resource URL `imageUrl` gave for them.
   private imageFiles = new Map<string, TFile>();
 
@@ -75,6 +75,13 @@ export default class DandelionPlugin extends Plugin {
       this.visited = new Set(visited.filter((v): v is string => typeof v === "string"));
     }
     this.hideTags = this.loadLocal("hide-tags") === true;
+    const panel = this.loadLocal("panel") as Partial<PanelState> | null;
+    if (panel && typeof panel === "object") {
+      this.panel = {
+        open: panel.open === true,
+        folded: typeof panel.folded === "object" && panel.folded ? { ...panel.folded } : {},
+      };
+    }
 
     addIcon("dandelion", ICON);
     this.registerView(LOCAL_VIEW, (leaf) => new LocalGraphView(leaf, this));
@@ -96,7 +103,8 @@ export default class DandelionPlugin extends Plugin {
       name: "Show or hide tags",
       callback: () => void this.toggleTags(),
     });
-    this.addSettingTab(new DandelionSettingTab(this.app, this));
+    this.settingTab = new DandelionSettingTab(this.app, this);
+    this.addSettingTab(this.settingTab);
 
     this.app.workspace.onLayoutReady(() => {
       // Never visited anything yet: the notes opened recently count.
@@ -124,9 +132,14 @@ export default class DandelionPlugin extends Plugin {
     this.settings = mergeSettings(await this.loadData());
   }
 
-  /** Saves the settings and redraws every graph with them. */
-  async saveSettings(): Promise<void> {
+  /**
+   * Saves the settings and redraws every graph with them. `origin`, the settings tab or a graph's
+   * panel that changed them, is the one place that isn't told they changed: it shows them already.
+   */
+  async saveSettings(origin?: object): Promise<void> {
     const reads = this.readOptions();
+    if (origin !== this.settingTab) this.settingTab?.settingsChanged();
+    for (const view of this.views()) view.settingsChanged(origin);
     await this.saveData(this.settings);
     // Text is read only for what some graph shows; turning one on reads it.
     if (
@@ -141,6 +154,16 @@ export default class DandelionPlugin extends Plugin {
   async resetGraphSettings(kind: GraphKind): Promise<void> {
     this.settings[kind] = defaultSettings()[kind];
     await this.saveSettings();
+  }
+
+  /** Remembers the global graph's panel as it is now (see `panel`). */
+  savePanel(): void {
+    this.saveLocal("panel", this.panel);
+  }
+
+  /** What a graph with the settings `kind` draws of `vault` round `current` (see filter.ts). */
+  filtered(vault: VaultData, kind: GraphKind, current: string | null): Promise<FilteredVault> {
+    return filterVault(this.app, vault, this.settings[kind], current);
   }
 
   private lastReads: ReadOptions | null = null;
@@ -160,25 +183,22 @@ export default class DandelionPlugin extends Plugin {
       this.lastReads = reads;
       const pending = this.index.build(reads);
       this.data = pending;
-      pending.then(
-        (data) => {
-          if (this.data === pending) this.signature = data.signature;
-        },
-        (err) => {
-          console.error("[Dandelion] Could not read the vault:", err);
-          if (this.data === pending) this.data = null;
-        },
-      );
+      pending.catch((err) => {
+        console.error("[Dandelion] Could not read the vault:", err);
+        if (this.data === pending) this.data = null;
+      });
     }
     return this.data;
   }
 
-  /** Reads the vault again and redraws the graphs if anything they show changed. */
+  /**
+   * Reads the vault again, and has each graph redraw if what it shows changed: its links, tags or
+   * titles, or the notes its search finds, which a note's text alone can change.
+   */
   private async rebuild(): Promise<void> {
-    const before = this.signature;
     this.data = null;
-    const data = await this.vaultData();
-    if (data.signature !== before) this.redrawAll(true);
+    await this.vaultData();
+    for (const view of this.views()) void view.dataChanged();
   }
 
   private views(): GraphView[] {

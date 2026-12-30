@@ -58,6 +58,17 @@ export interface GraphConfig {
   focusOnHover: boolean;
   /** What a tap on a node does on a touch screen: open it, or select it first. */
   tapAction: "open" | "select";
+  /**
+   * Obsidian's graph filters, named as in its `graph.json`. `search` shows only the notes an
+   * Obsidian search query finds (empty: every note); the current note is always shown.
+   */
+  search: string;
+  /** Show a node for each file that isn't a note (an image, a PDF) that a note links to. */
+  showAttachments: boolean;
+  /** Leave out links to notes that don't exist yet (Obsidian's "Existing files only"). */
+  hideUnresolved: boolean;
+  /** Show nodes that have no links in the graph. */
+  showOrphans: boolean;
   display: GraphDisplayOptions;
   forces: GraphForceOptions;
 }
@@ -88,6 +99,10 @@ export const localGraphDefaults: GraphConfig = {
   hover: false,
   focusOnHover: false,
   tapAction: "open",
+  search: "",
+  showAttachments: false,
+  hideUnresolved: true,
+  showOrphans: true,
   display: { ...defaultDisplayOptions },
   forces: { ...defaultForceOptions },
 };

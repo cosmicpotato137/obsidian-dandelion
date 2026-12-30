@@ -10,9 +10,11 @@ import {
   type HoverPopover,
   type WorkspaceLeaf,
 } from "obsidian";
+import { unresolvedLink, type NodeKind } from "./filter";
 import { showMessage } from "./graph/graph";
 import { renderGraph, type GraphHandle, type GraphHost, type HostNode } from "./graph/host";
 import type DandelionPlugin from "./main";
+import { GraphPanel } from "./panel";
 import type { GraphKind } from "./settings";
 
 export const LOCAL_VIEW = "dandelion-local-graph";
@@ -26,6 +28,7 @@ const ICON_FALLBACKS: Record<string, string> = {
   "locate-fixed": "crosshair",
   "maximize-2": "expand",
   tag: "tags",
+  settings: "gear",
 };
 
 /** Draws Lucide icon `name` into `el`, or a stand-in if this Obsidian hasn't got it. */
@@ -50,6 +53,14 @@ export abstract class GraphView extends ItemView implements HoverParent {
   private sizeWatch: ResizeObserver | null = null;
   /** The current note the graph was last drawn for. */
   protected drawnFor: string | null = null;
+  // What the graph last drawn showed (see FilteredVault), and which of its nodes are attachments
+  // or notes that don't exist yet.
+  private drawnSignature: string | null = null;
+  private kinds: Record<string, NodeKind> = {};
+  // The pane of buttons in the top right corner, which outlasts the graphs drawn under it: the
+  // graph's own buttons, and the global graph's settings panel (see `addToolbarButtons`).
+  protected toolbar: HTMLElement | null = null;
+  protected toolbarRow: HTMLElement | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -69,6 +80,9 @@ export abstract class GraphView extends ItemView implements HoverParent {
     this.contentEl.empty();
     this.contentEl.addClass("dandelion-view");
     this.graphEl = this.contentEl.createDiv({ cls: "dandelion-graph" });
+    this.toolbar = this.contentEl.createDiv({ cls: "dandelion-toolbar" });
+    this.toolbarRow = this.toolbar.createDiv({ cls: "dandelion-toolbar-row" });
+    this.addToolbarButtons(this.toolbar, this.toolbarRow);
     // The pane's own window's, which may be a pop-out.
     const Watch =
       (this.contentEl.win as Window & typeof globalThis).ResizeObserver ?? ResizeObserver;
@@ -77,6 +91,15 @@ export abstract class GraphView extends ItemView implements HoverParent {
     // Once the workspace is up, so the current note is known (and at once if it already is).
     this.app.workspace.onLayoutReady(() => void this.redraw());
   }
+
+  /** Adds the view's own buttons (after the graph's) to its toolbar. */
+  protected addToolbarButtons(_toolbar: HTMLElement, _row: HTMLElement): void {}
+
+  /**
+   * The settings changed, through `origin` (the settings tab, or a panel), or the view would
+   * otherwise redraw with them anyway (see `saveSettings`).
+   */
+  settingsChanged(_origin: object | undefined): void {}
 
   protected override async onClose(): Promise<void> {
     this.generation++;
@@ -132,9 +155,20 @@ export abstract class GraphView extends ItemView implements HoverParent {
       return;
     }
     if (generation !== this.generation) return;
-    this.stop();
     const current = this.plugin.current;
+    let filtered;
+    try {
+      filtered = await this.plugin.filtered(vault, this.kind, current);
+    } catch (err) {
+      console.error("[Dandelion] Could not filter the vault:", err);
+      if (generation === this.generation) showMessage(el, "The graph could not read the vault.");
+      return;
+    }
+    if (generation !== this.generation) return;
+    this.stop();
     this.drawnFor = current;
+    this.drawnSignature = filtered.signature;
+    this.kinds = filtered.kinds;
     if (this.kind === "localGraph" && current === null) {
       showMessage(el, "No note is open.");
       return;
@@ -143,13 +177,18 @@ export abstract class GraphView extends ItemView implements HoverParent {
     const plugin = this.plugin;
     const host: GraphHost = {
       config,
-      data: vault.data,
+      data: filtered.data,
+      kinds: filtered.kinds,
       externalLinks: vault.externalLinks,
       linkImages: vault.linkImages,
       current,
       visited: plugin.visited,
       homeId: config.homeButton ? plugin.resolveNote(config.homePage) : null,
       hideTags: plugin.hideTags,
+      toolbar:
+        this.toolbar && this.toolbarRow
+          ? { buttons: this.toolbarRow, area: this.toolbar }
+          : undefined,
       positions,
       view,
       isStale: () => generation !== this.generation,
@@ -192,6 +231,19 @@ export abstract class GraphView extends ItemView implements HoverParent {
     this.drawnFor = this.plugin.current;
   }
 
+  /**
+   * The vault changed: redraws the graph, keeping where its nodes are, if what it shows changed
+   * (its notes, links, tags or titles, or the notes its search finds).
+   */
+  async dataChanged(): Promise<void> {
+    if (this.waiting) return;
+    const generation = this.generation;
+    const vault = await this.plugin.vaultData();
+    const filtered = await this.plugin.filtered(vault, this.kind, this.plugin.current);
+    if (generation !== this.generation) return;
+    if (filtered.signature !== this.drawnSignature) void this.redraw(true);
+  }
+
   /** The theme or a CSS snippet changed. */
   themeChanged(): void {
     this.handle?.refreshTheme();
@@ -206,13 +258,22 @@ export abstract class GraphView extends ItemView implements HoverParent {
       this.plugin.searchTag(node.id);
       return;
     }
+    // A note that doesn't exist yet is made, as clicking its link would make it.
+    if (this.kinds[node.id] === "unresolved") {
+      void this.app.workspace.openLinkText(
+        unresolvedLink(node.id),
+        this.plugin.current ?? "",
+        Keymap.isModEvent(event),
+      );
+      return;
+    }
     const file = this.app.vault.getAbstractFileByPath(node.id);
     if (file instanceof TFile)
       void this.app.workspace.getLeaf(Keymap.isModEvent(event)).openFile(file);
   }
 
   private preview(node: HostNode, event: PointerEvent, target: HTMLElement) {
-    if (node.tag || node.external) return;
+    if (node.tag || node.external || this.kinds[node.id] === "unresolved") return;
     this.app.workspace.trigger("hover-link", {
       event,
       source: HOVER_SOURCE,
@@ -238,6 +299,42 @@ export class LocalGraphView extends GraphView {
 
 export class GlobalGraphView extends GraphView {
   readonly kind = "globalGraph";
+  private panel: GraphPanel | null = null;
+
+  // A gear that opens the settings panel under the buttons, as on Obsidian's own graph.
+  protected override addToolbarButtons(toolbar: HTMLElement, row: HTMLElement): void {
+    const gear = row.createEl("button", { cls: "clickable-icon dandelion-panel-toggle" });
+    drawIcon(gear, "settings");
+    gear.setAttribute("aria-label", "Graph settings");
+    const panel = new GraphPanel(
+      this.plugin,
+      this.kind,
+      toolbar.createDiv({ cls: "dandelion-panel" }),
+    );
+    this.panel = panel;
+    const show = (open: boolean) => {
+      toolbar.toggleClass("is-open", open);
+      gear.toggleClass("is-active", open);
+      gear.setAttribute("aria-pressed", open ? "true" : "false");
+      // Drawn when opened, from the settings as they are then.
+      if (open) panel.render();
+    };
+    gear.addEventListener("click", () => {
+      this.plugin.panel.open = !this.plugin.panel.open;
+      this.plugin.savePanel();
+      show(this.plugin.panel.open);
+    });
+    show(this.plugin.panel.open);
+  }
+
+  override settingsChanged(origin: object | undefined): void {
+    if (this.panel && origin !== this.panel && this.plugin.panel.open) this.panel.render();
+  }
+
+  protected override async onClose(): Promise<void> {
+    this.panel?.destroy();
+    await super.onClose();
+  }
 
   getViewType(): string {
     return GLOBAL_VIEW;

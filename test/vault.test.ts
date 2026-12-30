@@ -37,6 +37,7 @@ function fakeApp(notes: Record<string, FakeNote>, others: string[] = []) {
     },
     metadataCache: {
       resolvedLinks,
+      unresolvedLinks: {} as Record<string, Record<string, number>>,
       getFileCache: (file: TFile) => {
         const note = notes[file.path];
         return note

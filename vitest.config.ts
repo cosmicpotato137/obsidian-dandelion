@@ -1,7 +1,20 @@
 import { defineConfig } from "vitest/config";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 export default defineConfig({
+  plugins: [
+    {
+      // An imported .svg is its text, as esbuild's text loader makes it in the build (Vite would
+      // otherwise give its URL).
+      name: "svg-text",
+      enforce: "pre",
+      load(id) {
+        if (!id.endsWith(".svg")) return null;
+        return `export default ${JSON.stringify(readFileSync(id, "utf8"))};`;
+      },
+    },
+  ],
   test: {
     environment: "node",
     include: ["test/**/*.test.ts"],

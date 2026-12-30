@@ -13,6 +13,8 @@ export interface VaultData {
   externalLinks: Record<string, ExternalLink[]>;
   /** The image to draw as each node a link with an image inside points to, by node ID. */
   linkImages: Record<string, string>;
+  /** Links to notes that don't exist, as written (`Some note`), per note, keyed by its path. */
+  unresolved: Record<string, string[]>;
   /** A string that changes whenever anything above does. */
   signature: string;
 }
@@ -69,6 +71,7 @@ export class VaultIndex {
     const data = new Map<string, ContentDetails>();
     const externalLinks: Record<string, ExternalLink[]> = {};
     const linkImages: Record<string, string> = {};
+    const unresolved: Record<string, string[]> = {};
     const readText = read.externalLinks || read.linkImages;
     const seen = new Set<string>();
 
@@ -80,6 +83,8 @@ export class VaultIndex {
         links: Object.keys(resolved).filter((dest) => dest !== file.path),
         tags: noteTags(cache),
       });
+      const missing = Object.keys(metadataCache.unresolvedLinks[file.path] ?? {});
+      if (missing.length > 0) unresolved[file.path] = missing;
       if (!readText) continue;
       seen.add(file.path);
       const links = await this.linksOf(file);
@@ -103,8 +108,9 @@ export class VaultIndex {
       [...data].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
       externalLinks,
       linkImages,
+      unresolved,
     ]);
-    return { data, externalLinks, linkImages, signature };
+    return { data, externalLinks, linkImages, unresolved, signature };
   }
 
   /** The links in `file`'s text, read again only if it has changed. */

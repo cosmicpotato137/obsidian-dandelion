@@ -232,7 +232,7 @@ function waitForFont(doc, font) {
   ]);
 }
 
-// A button for the row in the graph's top right corner (`.graph-controls`), showing `icon` (an
+// A button for the row in the graph's top right corner (or the host's toolbar), showing `icon` (an
 // icon name the host draws) and named `label`, which the host also shows as its tooltip.
 function graphButton(host, controls, className, icon, label, onClick) {
   var button = controls.ownerDocument.createElement("button");
@@ -386,6 +386,7 @@ export async function renderGraph(graph, host, director = null) {
     nodeSize: displayNumber("nodeSize", 0),
     linkImages: linkImagesRaw,
     imageSize: displayNumber("imageSize", 0.5, 5),
+    showOrphans: config.showOrphans !== false,
   });
   var simById = new Map();
   for (var si = 0; si < fullModel.nodes.length; si++) {
@@ -467,6 +468,9 @@ export async function renderGraph(graph, host, director = null) {
     palette.gray = themeColor("--dandelion-gray", "#6c6c6c");
     palette.lightgray = themeColor("--dandelion-lightgray", "#d4d4d4");
     palette.dark = themeColor("--dandelion-dark", "#1a1a1a");
+    // Attachments and notes that don't exist yet, as Obsidian's graph colours them.
+    palette.attachment = themeColor("--dandelion-attachment", "#e0ac00");
+    palette.unresolved = themeColor("--dandelion-unresolved", "#999999");
     var light = theme.getPropertyValue("--dandelion-light").trim() || backgroundBehind(graph);
     palette.light = parseRgb(resolveColor(graph, light, "#f5f5f5"));
   }
@@ -508,10 +512,21 @@ export async function renderGraph(graph, host, director = null) {
   var locateButton = null;
   // The host's own graphs can also have a button that opens the global graph (the local graph's).
   var showGlobalButton = !directed && typeof host.openGlobal === "function";
+  // The buttons go in the host's toolbar when it has one, which outlasts the graph (see
+  // teardown), or else in a row of their own in the graph's top right corner. The lens leaves the
+  // graph plain while the mouse is over either (see aimLens).
+  var controls = null;
+  var controlsArea = host.toolbar ? host.toolbar.area : null;
   if (showHomeButton || showLocateButton || canToggleTags || showGlobalButton) {
-    var controls = doc.createElement("div");
-    controls.className = "graph-controls";
-    graph.appendChild(controls);
+    controls = doc.createElement("div");
+    if (host.toolbar) {
+      controls.className = "dandelion-graph-buttons";
+      host.toolbar.buttons.prepend(controls);
+    } else {
+      controls.className = "dandelion-controls";
+      graph.appendChild(controls);
+      controlsArea = controls;
+    }
     if (showHomeButton) {
       homeButton = graphButton(host, controls, "graph-home", "home", "Go to the home note", goHome);
     }
@@ -627,12 +642,16 @@ export async function renderGraph(graph, host, director = null) {
   // Which theme colour sim node `node` is (see paint): the current note and external links the
   // secondary colour, visited notes the tertiary, and the rest grey. A tag counts as visited once
   // it has been opened (searched for), so until then it is grey like any other unvisited note.
+  // Attachments and notes that don't exist yet have colours of their own.
   function tintOf(node) {
+    var kind = host.kinds ? host.kinds[node.id] : undefined;
     return node.id === slug || node.external
       ? "secondary"
-      : visited.has(node.id)
-        ? "tertiary"
-        : "gray";
+      : kind === "attachment" || kind === "unresolved"
+        ? kind
+        : visited.has(node.id)
+          ? "tertiary"
+          : "gray";
   }
 
   // Gives render node `n` its colours from the theme: its own colour (see `tint`) as its stroke,
@@ -1922,11 +1941,14 @@ export async function renderGraph(graph, host, director = null) {
     // Not `instanceof Node`: a pop-out window has its own Node.
     var target = event.target;
     overControls =
-      !!controls && !!target && typeof target.nodeType === "number" && controls.contains(target);
+      !!controlsArea &&
+      !!target &&
+      typeof target.nodeType === "number" &&
+      controlsArea.contains(target);
     aimLens();
   }
 
-  // Whether the mouse is over the graph's buttons (`.graph-controls`), which sit on the canvas.
+  // Whether the mouse is over the graph's buttons (or the host's toolbar), which sit on the canvas.
   var overControls = false;
 
   // Aims the focus lens at where the mouse last was on the page. Approaching from outside: a
@@ -3292,6 +3314,8 @@ export async function renderGraph(graph, host, director = null) {
     canvas.removeEventListener("wheel", onWheel);
     if (homeButton) homeButton.removeEventListener("click", goHome);
     if (locateButton) locateButton.removeEventListener("click", goToCurrent);
+    // Buttons in the host's toolbar outlast the graph's own element.
+    if (controls && host.toolbar) controls.remove();
     win.removeEventListener("pointermove", onWindowPointerMove);
     doc.documentElement.removeEventListener("mouseleave", onDocumentMouseLeave);
     if (screenWatch) screenWatch.disconnect();

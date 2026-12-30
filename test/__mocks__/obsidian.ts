@@ -2,6 +2,7 @@
 // modules use at run time.
 
 export class TFile {
+  name: string;
   basename: string;
   extension: string;
   stat: { mtime: number; size: number; ctime: number };
@@ -10,6 +11,7 @@ export class TFile {
     mtime = 1,
   ) {
     const name = path.split("/").pop() ?? path;
+    this.name = name;
     const dot = name.lastIndexOf(".");
     this.basename = dot > 0 ? name.slice(0, dot) : name;
     this.extension = dot > 0 ? name.slice(dot + 1) : "";
@@ -51,11 +53,31 @@ if (typeof HTMLElement !== "undefined") {
   proto["addClass"] = function (this: HTMLElement, ...cls: string[]) {
     this.classList.add(...cls);
   };
-  proto["createDiv"] = function (this: HTMLElement, o?: { cls?: string }) {
-    const div = this.ownerDocument.createElement("div");
-    if (o?.cls) div.className = o.cls;
-    this.appendChild(div);
-    return div;
+  proto["createEl"] = function (
+    this: HTMLElement,
+    tag: string,
+    o?: { cls?: string; text?: string },
+  ) {
+    const el = this.ownerDocument.createElement(tag);
+    if (o?.cls) el.className = o.cls;
+    if (o?.text !== undefined) el.textContent = o.text;
+    this.appendChild(el);
+    return el;
+  };
+  proto["createDiv"] = function (this: HTMLElement, o?: { cls?: string; text?: string }) {
+    return (this as unknown as { createEl: Callback }).createEl("div", o);
+  };
+  proto["createSpan"] = function (this: HTMLElement, o?: { cls?: string; text?: string }) {
+    return (this as unknown as { createEl: Callback }).createEl("span", o);
+  };
+  proto["toggleClass"] = function (this: HTMLElement, cls: string, on: boolean) {
+    this.classList.toggle(cls, on);
+  };
+  proto["setText"] = function (this: HTMLElement, text: string) {
+    this.textContent = text;
+  };
+  proto["toggle"] = function (this: HTMLElement, show: boolean) {
+    this.style.display = show ? "" : "none";
   };
   proto["isShown"] = function (this: HTMLElement) {
     return this.isConnected;
@@ -187,13 +209,22 @@ export const madeControls: { name: string; kind: string; control: Control }[] = 
 
 export class Setting {
   settingEl: HTMLElement;
+  nameEl: HTMLElement;
+  controlEl: HTMLElement;
   private name = "";
   constructor(containerEl: HTMLElement) {
     this.settingEl = document.createElement("div");
+    this.settingEl.className = "setting-item";
+    this.nameEl = document.createElement("div");
+    this.nameEl.className = "setting-item-name";
+    this.controlEl = document.createElement("div");
+    this.controlEl.className = "setting-item-control";
+    this.settingEl.append(this.nameEl, this.controlEl);
     containerEl.appendChild(this.settingEl);
   }
   setName(name: string) {
     this.name = name;
+    this.nameEl.textContent = name;
     return this;
   }
   setDesc() {
@@ -222,6 +253,14 @@ export class Setting {
   }
   addButton(cb: (c: Control) => unknown) {
     return this.add("button", cb);
+  }
+}
+
+export class SearchComponent extends Control {
+  constructor(containerEl: HTMLElement) {
+    super();
+    containerEl.appendChild(this.inputEl);
+    madeControls.push({ name: "search", kind: "search", control: this });
   }
 }
 

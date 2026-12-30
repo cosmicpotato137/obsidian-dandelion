@@ -17,6 +17,8 @@ renderer, physics and lens, drawing your vault instead of a Quartz site.
 - **Tags, external links and link images**: tags and http(s) links become nodes, and a link
   with an image inside it (`[![](cover.png)](Other note.md)`) draws its target as that image.
 - **Home and locate buttons**, zoom (wheel, trackpad or pinch), and a tag toggle.
+- **Obsidian's graph filters** (search files, tags, attachments, existing files only, orphans)
+  and every other option in a settings panel on the global graph.
 
 ## Installing
 
@@ -45,12 +47,32 @@ Notes you have opened are drawn in the visited colour, as visited pages are on a
 the first time, the notes opened recently count. The graphs follow the last Markdown note opened:
 images, PDFs and canvases leave them where they were.
 
+A graph's buttons sit in a small pane in its top right corner. On the global graph, the gear
+opens a settings panel under them, like the one on Obsidian's own graph: **Filters** first, then
+the rest of the options in sections that fold shut. Changes apply at once and are saved, as in
+the settings tab. Hover an option's name for what it does. The panel stays open (or shut), and
+its sections as you left them.
+
+### Filters
+
+As on Obsidian's graph:
+
+- **Search files** shows only the notes an Obsidian search finds. Words must all be in the note's
+  path or text (in any case), `"a phrase"` as written, `/regex/` a regular expression; `-term`
+  leaves notes out, `OR` finds either, `( ... )` groups. `file:`, `path:` and `content:` look only
+  there, `tag:#t` finds #t and the tags nested in it, `line:( ... )` needs every term on one line,
+  and `[property]` / `[property:value]` look at the frontmatter. The current note is always shown.
+- **Tags**, **Attachments** (files that aren't notes, such as images and PDFs, that notes link to),
+  **Existing files only** (off, links to notes that don't exist yet are nodes too; clicking one
+  makes the note) and **Orphans** (nodes with no links in the graph).
+- **Depth**: how many links from the current note to show (all, on the global graph).
+
 ## Settings
 
-Settings → Dandelion has a page for each graph, **Local graph** and **Global graph**, with every
-graph-view option in groups: Content, Navigation, Hover, Appearance, Organic membrane, Lens and
-Forces, each with its description, and a button to restore that page's defaults. In Obsidian 1.13
-and later the options can be found from the settings search.
+Settings → Dandelion has a page for each graph, **Local graph** and **Global graph**. Each has a
+page for each section of its options (Filters, Content, Navigation, Hover, Appearance, Organic
+membrane, Lens and Forces), each option with its description, and a button to restore that
+graph's defaults. In Obsidian 1.13 and later the options can be found from the settings search.
 
 They are saved in `.obsidian/plugins/dandelion/data.json` in the same shape as graph-view's
 options in a Quartz config, so a graph set up for a site can be copied across (as JSON):
@@ -77,20 +99,24 @@ Compared with graph-view's options:
 - `removeTags` matches tags in any case, with or without their `#`; tags are one node in any
   case, as in Obsidian.
 - A note's label is its `title` frontmatter, as Quartz uses, or else its file name.
+- The filters are Obsidian's, under the names in its `graph.json`: `search`, `showAttachments`,
+  `hideUnresolved` and `showOrphans` (and `showTags`, which both have).
 
 ## Colours
 
 The graph takes its colours from the theme, through CSS variables on `.dandelion-graph`. Set them
 in a CSS snippet to recolour it:
 
-| Variable                | Used for                                                         | Default                                    |
-| ----------------------- | ---------------------------------------------------------------- | ------------------------------------------ |
-| `--dandelion-secondary` | the current note, external links                                 | `--graph-node-focused` (the accent colour) |
-| `--dandelion-tertiary`  | visited notes and tags                                           | `--color-cyan`                             |
-| `--dandelion-gray`      | other notes and tags, highlighted links                          | `--graph-node`                             |
-| `--dandelion-lightgray` | links, the membrane's cells                                      | `--graph-line`                             |
-| `--dandelion-dark`      | label text                                                       | `--graph-text`                             |
-| `--dandelion-light`     | the background hollow nodes are filled with and dimming fades to | whatever is behind the graph               |
+| Variable                 | Used for                                                         | Default                                    |
+| ------------------------ | ---------------------------------------------------------------- | ------------------------------------------ |
+| `--dandelion-secondary`  | the current note, external links                                 | `--graph-node-focused` (the accent colour) |
+| `--dandelion-tertiary`   | visited notes and tags                                           | `--color-cyan`                             |
+| `--dandelion-gray`       | other notes and tags, highlighted links                          | `--graph-node`                             |
+| `--dandelion-lightgray`  | links, the membrane's cells                                      | `--graph-line`                             |
+| `--dandelion-dark`       | label text                                                       | `--graph-text`                             |
+| `--dandelion-light`      | the background hollow nodes are filled with and dimming fades to | whatever is behind the graph               |
+| `--dandelion-attachment` | attachments                                                      | `--graph-node-attachment`                  |
+| `--dandelion-unresolved` | notes that don't exist yet                                       | `--graph-node-unresolved`                  |
 
 ```css
 .dandelion-graph {
@@ -131,9 +157,11 @@ can be carried over by diffing:
 | `layout`                                                          | `buildGraphModel` takes notes by vault path and makes `#tag` nodes; the physics is unchanged                                                                    |
 | `graph`                                                           | `graph.inline.ts` as a module: the host (`host.ts`) supplies the data and is called back to open notes; its handle also resizes, recolours and reports its view |
 
-The rest is the Obsidian side: `main.ts` (the plugin), `view.ts` (the two views), `vault.ts`
-(the vault index), `markdown.ts` (external links and link images in a note's text), `settings.ts`
-and `settingsTab.ts`.
+The rest is the Obsidian side: `main.ts` (the plugin), `view.ts` (the two views and their
+toolbars), `vault.ts` (the vault index), `markdown.ts` (external links and link images in a note's
+text), `filter.ts` and `search.ts` (Obsidian's graph filters and search syntax), `options.ts`
+(every option, in its section, as both the settings tab and the panel show it), `panel.ts` (the
+global graph's settings panel), `settings.ts` and `settingsTab.ts`.
 
 The tests run the graph end to end in happy-dom against a mock WebGL2 context, and the plugin
 against a small stand-in for the Obsidian API (`test/__mocks__/obsidian.ts`); there is no GPU or
