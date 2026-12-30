@@ -1,0 +1,7 @@
+node_modules/
+# Built by `npm run build`; attached to releases rather than committed.
+main.js
+*.tsbuildinfo
+.DS_Store
+coverage/
+data.json

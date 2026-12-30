@@ -1,0 +1,68 @@
+/* Dandelion graph views. The graph's colours come from the variables on .dandelion-graph, which
+   follow the theme; override them in a CSS snippet to recolour the graph:
+
+   --dandelion-secondary  the current note and external links
+   --dandelion-tertiary   visited notes and tags
+   --dandelion-gray       other notes and tags, and highlighted links
+   --dandelion-lightgray  links, and the membrane's cells
+   --dandelion-dark       label text
+   --dandelion-light      the background, which hollow nodes are filled with and dimmed nodes
+                          fade towards (unset: whatever shows through the graph) */
+
+.dandelion-view.view-content {
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.dandelion-graph {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font-interface);
+  --dandelion-secondary: var(--graph-node-focused, var(--color-accent));
+  --dandelion-tertiary: var(--color-cyan);
+  --dandelion-gray: var(--graph-node, var(--text-muted));
+  --dandelion-lightgray: var(--graph-line, var(--background-modifier-border));
+  --dandelion-dark: var(--graph-text, var(--text-normal));
+}
+
+.dandelion-graph > canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.dandelion-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--size-4-4);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+/* The graph's buttons, in its top right corner. */
+.dandelion-graph .graph-controls {
+  position: absolute;
+  top: var(--size-4-2);
+  right: var(--size-4-2);
+  display: flex;
+  gap: var(--size-2-1);
+  z-index: 1;
+}
+
+.dandelion-graph .graph-controls > button {
+  background: none;
+  box-shadow: none;
+}
+
+/* The slash through the tag only shows while tags are hidden. */
+.dandelion-graph .graph-tags-toggle .graph-tags-toggle-slash {
+  display: none;
+}
+
+.dandelion-graph .graph-tags-toggle[aria-pressed="true"] .graph-tags-toggle-slash {
+  display: inline;
+}

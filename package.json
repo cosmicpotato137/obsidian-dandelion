@@ -1,0 +1,35 @@
+{
+  "name": "obsidian-dandelion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dandelion: an organic, lens-magnified WebGL graph view for Obsidian, ported from quartz-graph-view.",
+  "type": "module",
+  "license": "MIT",
+  "author": "cosmicpotato137",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier . --check",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run format && npm run test"
+  },
+  "devDependencies": {
+    "@types/d3-force": "^3.0.10",
+    "@types/d3-quadtree": "^3.0.6",
+    "@types/node": "^24.19.5",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "d3-force": "^3.0.1",
+    "d3-quadtree": "^3.0.2",
+    "esbuild": "^0.25.12",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.2",
+    "happy-dom": "^15.11.7",
+    "obsidian": "^1.16.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
+}
