@@ -25,12 +25,12 @@ export type Option = {
    */
   panel?: boolean;
 } & (
-  | { type: "toggle" }
-  | { type: "slider"; min: number; max: number; step: number; format?: (v: number) => string }
-  | { type: "number"; min?: number; max?: number; step?: number | "any" }
-  | { type: "dropdown"; options: Record<string, string> }
-  | { type: "text"; placeholder?: string }
-);
+    | { type: "toggle" }
+    | { type: "slider"; min: number; max: number; step: number; format?: (v: number) => string }
+    | { type: "number"; min?: number; max?: number; step?: number | "any" }
+    | { type: "dropdown"; options: Record<string, string> }
+    | { type: "text"; placeholder?: string }
+  );
 
 export interface Section {
   /** Identifies the section among a graph's (for its page, and its fold in the graph's panel). */
@@ -307,7 +307,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: "membrane",
-    heading: "Organic look",
+    heading: "Organic",
     desc: "The soft, cell-like shape that joins nodes and links.",
     options: [
       {

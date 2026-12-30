@@ -353,7 +353,7 @@ describe("the toolbar and the global graph's settings panel", () => {
       "Navigation",
       "Highlighting",
       "Appearance",
-      "Organic look",
+      "Organic",
       "Lens",
       "Forces",
     ]);
@@ -574,7 +574,7 @@ describe("the settings tab", () => {
       "page:Navigation",
       "page:Highlighting",
       "page:Appearance",
-      "page:Organic look",
+      "page:Organic",
       "page:Lens",
       "page:Forces",
     ]);
