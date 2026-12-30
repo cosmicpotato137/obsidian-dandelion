@@ -4,6 +4,8 @@
 import {
   defaultDisplayOptions,
   defaultForceOptions,
+  globalDisplayOptions,
+  globalForceOptions,
   type GraphDisplayOptions,
   type GraphForceOptions,
 } from "./obsidian";
@@ -67,7 +69,7 @@ export type PartialGraphConfig = Partial<Omit<GraphConfig, "display" | "forces">
 };
 
 export const localGraphDefaults: GraphConfig = {
-  drag: true,
+  drag: false,
   zoom: false,
   maxZoomIn: 400,
   maxZoomOut: 25,
@@ -77,13 +79,13 @@ export const localGraphDefaults: GraphConfig = {
   focusCurrent: false,
   depth: 1,
   scale: 1,
-  fontSize: 0.6,
+  fontSize: 1,
   showTags: true,
   tagToggle: true,
   showExternalLinks: true,
   showLinkImages: true,
   removeTags: [],
-  hover: true,
+  hover: false,
   focusOnHover: false,
   tapAction: "open",
   display: { ...defaultDisplayOptions },
@@ -94,15 +96,18 @@ export const localGraphDefaults: GraphConfig = {
 // the current note, highlighted, with buttons that go to the home note and back to it.
 export const globalGraphDefaults: GraphConfig = {
   ...localGraphDefaults,
+  drag: true,
+  hover: true,
   depth: -1,
+  removeTags: ["#"],
   focusOnHover: true,
   tapAction: "select",
   zoom: true,
   homeButton: true,
   locateButton: true,
   focusCurrent: true,
-  display: { ...defaultDisplayOptions },
-  forces: { ...defaultForceOptions },
+  display: { ...globalDisplayOptions },
+  forces: { ...globalForceOptions },
 };
 
 /** `overrides` over `defaults`: options replaced, and `display` and `forces` merged key by key. */

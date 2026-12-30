@@ -275,7 +275,7 @@ describe("the settings tab", () => {
   it("reads and writes settings by key, saving them", async () => {
     const { plugin } = await loaded();
     const tab = new DandelionSettingTab(plugin.app, plugin);
-    expect(tab.getControlValue("globalGraph.display.lensMagnification")).toBe(5);
+    expect(tab.getControlValue("globalGraph.display.lensMagnification")).toBe(4);
     await tab.setControlValue("globalGraph.display.lensMagnification", 3);
     await tab.setControlValue("localGraph.removeTags", "#draft, private");
     await tab.setControlValue("localGraph.depth", "nonsense");

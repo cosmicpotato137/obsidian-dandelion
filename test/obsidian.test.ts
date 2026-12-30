@@ -3,6 +3,8 @@ import { globalGraphDefaults, localGraphDefaults } from "../src/graph/config";
 import {
   defaultDisplayOptions,
   defaultForceOptions,
+  globalDisplayOptions,
+  globalForceOptions,
   nodeRadius,
   repelStrength,
   sliderToStrength,
@@ -53,11 +55,10 @@ describe("Obsidian display mapping", () => {
 });
 
 describe("graph defaults", () => {
-  it.each([
-    ["localGraph", localGraphDefaults],
-    ["globalGraph", globalGraphDefaults],
-  ] as const)("give the %s the same display and force defaults", (_kind, defaults) => {
-    expect(defaults.display).toEqual(defaultDisplayOptions);
-    expect(defaults.forces).toEqual(defaultForceOptions);
+  it("give each graph its display and force defaults", () => {
+    expect(localGraphDefaults.display).toEqual(defaultDisplayOptions);
+    expect(localGraphDefaults.forces).toEqual(defaultForceOptions);
+    expect(globalGraphDefaults.display).toEqual(globalDisplayOptions);
+    expect(globalGraphDefaults.forces).toEqual(globalForceOptions);
   });
 });
