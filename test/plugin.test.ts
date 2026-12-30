@@ -381,7 +381,7 @@ describe("the toolbar and the global graph's settings panel", () => {
     expect(names).not.toContain("Tags");
     expect(names).toContain("Tag button");
     expect(names).toContain("Label background");
-    expect(names).toContain("Dim the rest");
+    expect(names).toContain("Highlight on click");
     // Every graph is click to navigate: no options for hovering. The search has its own button.
     for (const gone of ["Click to navigate", "Tap action", "Highlight on hover", "Hover delay"]) {
       expect(names).not.toContain(gone);
@@ -463,13 +463,13 @@ describe("the toolbar and the global graph's settings panel", () => {
     const view = env.leaves[0]!.view!;
     made.length = 0;
     view.contentEl.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
-    const toggle = made.find((c) => c.name === "Dim the rest")!.control;
+    const toggle = made.find((c) => c.name === "Highlight on click")!.control;
     (toggle.changed as (v: boolean) => void)(false);
-    expect(plugin.settings.globalGraph.focusOnHover).toBe(false);
+    expect(plugin.settings.globalGraph.focusNodes).toBe(false);
     expect(told).toBe(1);
-    const saved = (plugin as unknown as { stored: { globalGraph: { focusOnHover: boolean } } })
+    const saved = (plugin as unknown as { stored: { globalGraph: { focusNodes: boolean } } })
       .stored;
-    expect(saved.globalGraph.focusOnHover).toBe(false);
+    expect(saved.globalGraph.focusNodes).toBe(false);
   });
 
   it("filters the graph by the search typed into the search button's field", async () => {
@@ -613,12 +613,12 @@ describe("the settings tab", () => {
     const tab = new DandelionSettingTab(plugin.app, plugin);
     expect(tab.getControlValue("globalGraph.display.lensMagnification")).toBe(4);
     await tab.setControlValue("globalGraph.display.lensMagnification", 3);
-    await tab.setControlValue("localGraph.removeTags", "#draft, private");
+    await tab.setControlValue("localGraph.homePage", "notes/start");
     await tab.setControlValue("localGraph.depth", "nonsense");
     expect(plugin.settings.globalGraph.display.lensMagnification).toBe(3);
-    expect(plugin.settings.localGraph.removeTags).toEqual(["draft", "private"]);
+    expect(plugin.settings.localGraph.homePage).toBe("notes/start");
     expect(plugin.settings.localGraph.depth).toBe(1);
-    expect(tab.getControlValue("localGraph.removeTags")).toBe("draft, private");
+    expect(tab.getControlValue("localGraph.homePage")).toBe("notes/start");
     const saved = (
       plugin as unknown as { stored: { globalGraph: { display: { lensMagnification: number } } } }
     ).stored;

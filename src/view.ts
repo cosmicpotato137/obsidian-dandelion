@@ -378,7 +378,7 @@ export class LocalGraphView extends GraphView {
   }
 
   getDisplayText(): string {
-    return "Dandelion local graph";
+    return "Dandelion local";
   }
 }
 
@@ -446,6 +446,6 @@ export class GlobalGraphView extends GraphView {
   }
 
   getDisplayText(): string {
-    return "Dandelion graph";
+    return "Dandelion global";
   }
 }

@@ -45,7 +45,7 @@ export interface GraphHost {
   positions?: Record<string, [number, number]>;
   /**
    * The view to start with, from an earlier render of the same graph (see `viewState`). Without
-   * one, the graph opens afresh (on the current note, with `focusCurrent`).
+   * one, the graph opens afresh (on the current note, with `focusCurrentOnOpen`).
    */
   view?: ViewState;
   /** Whether this render is no longer wanted, checked after each wait. */

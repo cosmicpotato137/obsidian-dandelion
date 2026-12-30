@@ -1,8 +1,7 @@
 # Dandelion
 
 An Obsidian graph view ported from
-[quartz-graph-view](https://github.com/cosmicpotato137/quartz-organic-graph) (branch
-`ray-marched-graph`): the same WebGL2
+[quartz-dandelion](https://github.com/cosmicpotato137/quartz-dandelion): the same WebGL2
 renderer, physics and lens, drawing your vault instead of a Quartz site.
 
 - **Organic membrane**: nodes and links melt into one signed-distance-field membrane, divided
@@ -10,8 +9,10 @@ renderer, physics and lens, drawing your vault instead of a Quartz site.
 - **Fisheye lens**: the area under the mouse is magnified, and nodes grow towards it as it
   approaches from outside. On touch screens the lens sits at the centre and the graph scrolls
   under it.
-- **Click to navigate**: a click (or tap) on a note or its label highlights it: it is pinned, and
-  its neighbourhood is simulated apart from the rest and pulled in. A second click opens it.
+- **Click to navigate**: on the global graph, a click (or tap) on a note or its label highlights
+  it: it is pinned, its neighbourhood is simulated apart from the rest, and everything else is
+  dimmed. A second click opens it. On the local graph, a click opens the note straight away
+  (**Highlight on click**, under Highlighting, switches between the two).
 - **Big graphs** overflow the pane instead of squeezing together; only the part in view is
   simulated, and the mouse at an edge pans the view.
 - **Tags, external links and link images**: tags and http(s) links become nodes, and a link
@@ -41,12 +42,13 @@ npm run build
 | **Open local graph**                  | The notes round the open note, in the right sidebar. It follows the note you're on; its expand button opens the global graph. |
 | **Toggle tags**                       | The same as the tag button on a graph: hides tag nodes in every graph, remembered for the vault.                              |
 
-Every graph navigates by clicks: the first click on a node highlights it and its neighbours,
-and a second click opens it (Ctrl/Cmd-click for a new tab): a note opens, a tag is searched for,
-and an external link opens in the browser. Clicking a highlighted neighbour highlights that one
-instead, and clicking anywhere else only clears the highlight. Resting the mouse on a node
-highlights nothing. A node's label works as the node does: click it to highlight the node, and
-again to open it. Taps on a touch screen do the same, and bring the tapped note to the middle of
+Every graph navigates by clicks. With **Highlight on click** (`focusNodes`, on for the global
+graph), the first click on a node highlights it and its neighbours and dims the rest, and a
+second click opens it (Ctrl/Cmd-click for a new tab): a note opens, a tag is searched for, and an
+external link opens in the browser. Clicking a highlighted neighbour highlights that one instead,
+and clicking anywhere else only clears the highlight. Without it (the local graph's default), a
+click opens the node straight away. Resting the mouse on a node highlights nothing. A node's label
+works as the node does: click it to highlight the node, and again to open it. Taps on a touch screen do the same, and bring the tapped note to the middle of
 the lens; there, the highlighted notes' labels come and go with the lens as every label does with
 nothing highlighted, so they don't crowd a small screen. With the Page preview core plugin on,
 pointing at a note with Ctrl/Cmd held previews it.
@@ -99,27 +101,35 @@ options in a Quartz config, so a graph set up for a site can be copied across (a
     "display": { "lensMagnification": 5 },
     "forces": { "repelForce": 10 }
   },
-  "globalGraph": { "homePage": "index", "display": { "organicStyle": "goo" } }
+  "globalGraph": { "homePage": "index", "display": { "graphStyle": "goo" } }
 }
 ```
 
 Anything left out takes its default. Every graph redraws as soon as an option changes, keeping
-its nodes where they are.
+its nodes where they are. Each option's range and default (local and global) are noted in
+`src/graph/config.ts` and `src/graph/obsidian.ts`, the same as graph-view's README lists them; the
+settings' sliders cover the same ranges, and a number outside its range is clamped to it.
 
 Compared with graph-view's options:
 
 - `width` and `height` are gone: a graph fills its pane, and resizes with it.
 - `homePage` names a note as a link would (`index`, `notes/start`), found as Obsidian finds a
   link from the vault root.
-- `removeTags` matches tags in any case, with or without their `#`; tags are one node in any
-  case, as in Obsidian.
+- Tags are one node in any case, as in Obsidian.
 - A note's label is its `title` frontmatter, as Quartz uses, or else its file name.
 - The filters are Obsidian's, under the names in its `graph.json`: `search`, `showAttachments`,
   `hideUnresolved` and `showOrphans` (and `showTags`, which both have). `search` is set with the
   search button on the graph rather than in the settings.
-- Every graph is click to navigate, so graph-view's options for hovering are gone (`hover`,
-  `clickToNavigate`, `tapAction`, `hoverDelay`, `hoverLinkSlack`, `hoverShift` and
-  `hoverEdgeBias`); saved ones are dropped when the plugin loads.
+- Options graph-view no longer has are gone here too: those for hovering (`hover`,
+  `clickToNavigate`, `tapAction`, `hoverDelay`, `hoverLinkSlack`, `hoverShift`,
+  `hoverEdgeBias`), `focusOnHover` (replaced by `focusNodes`), `removeTags`, `lensLinkPull`,
+  `lensLinkPullRadius`, `lensLabelRadius`, `lensSpread`, `hoverRestHold` and `hoverFocusHold`.
+  Saved ones are dropped when the plugin loads.
+- Settings saved by Dandelion 1.4 and earlier under old names are renamed when the plugin loads:
+  `focusCurrent` to `focusCurrentOnOpen`, `display.lens` to `display.lensMode` (`focus` to
+  `follow`, `scroll` to `fixed`), `display.organic` and `display.organicStyle` to
+  `display.graphStyle` (`organic: false` to `none`) and `forces.hoverSettleFade` to
+  `forces.simulationStopTime`. `display.lensSmoothing`, a fraction then, becomes a percentage.
 
 ## Colours
 

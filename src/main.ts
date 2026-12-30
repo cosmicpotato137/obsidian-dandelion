@@ -283,7 +283,7 @@ export default class DandelionPlugin extends Plugin {
       const bytes = await this.app.vault.readBinary(file);
       return new Blob([bytes], { type: IMAGE_TYPES[file.extension.toLowerCase()] ?? "" });
     }
-    if (!/^https?:\/\//i.test(url)) throw new Error("not an image URL: " + url);
+    if (!/^https?:\/\//i.test(url)) throw new Error("Not an image URL: " + url);
     const res = await requestUrl({ url, throw: true });
     const type = Object.entries(res.headers).find(([k]) => k.toLowerCase() === "content-type")?.[1];
     return new Blob([res.arrayBuffer], { type: type ?? "" });

@@ -8,7 +8,7 @@ const production = process.argv[2] === "production";
 
 const context = await esbuild.context({
   banner: {
-    js: "/* Dandelion: an Obsidian port of quartz-graph-view. Bundled with esbuild; see the repository for the source. */",
+    js: "/* Dandelion: an Obsidian port of quartz-dandelion. Bundled with esbuild; see the repository for the source. */",
   },
   entryPoints: ["src/main.ts"],
   bundle: true,

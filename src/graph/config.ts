@@ -13,65 +13,103 @@ import {
 export type { GraphDisplayOptions, GraphForceOptions };
 
 /**
- * Every graph navigates by clicks and taps. A click (or tap) on a node or its label highlights it
- * and its neighbours, and a click on it again opens it; a click on one of its highlighted
- * neighbours highlights that one instead, and a click anywhere else only clears the highlight.
- * Pointing at a node highlights nothing. On a touch screen (the "scroll" lens) a tapped node is
- * also brought into the lens.
+ * Every graph navigates by clicks and taps. With `focusNodes`, a click (or tap) on a node or its
+ * label highlights it and its neighbours and dims the rest, and a click on it again opens it; a
+ * click on one of its highlighted neighbours highlights that one instead, and a click anywhere else
+ * only clears the highlight. Without, a click on a node opens it straight away. Pointing at a node
+ * highlights nothing. On a touch screen (the `"fixed"` lens) a tapped node is also brought into the
+ * lens.
+ *
+ * Each option's comment ends with its range, where it has one (the values the graph accepts;
+ * others are clamped to it), and its default. A default given as "local X, global Y" differs
+ * between the local and the global graph.
  */
 export interface GraphConfig {
   /**
-   * Let a mouse move nodes around, under the "focus" lens; dragging a node highlights it. Always
-   * off on touch screens: a finger (or pen) never moves a node. Unrelated to scrolling a graph on
-   * a touch screen by touch and drag, which always works.
+   * Let a mouse move nodes around by clicking and dragging them, under the `"follow"` lens. Always
+   * off on touch screens: a finger (or pen) never moves a node. Unrelated to scrolling a graph on a
+   * touch screen by touch and drag, which always works (default: local false, global true).
    */
   drag: boolean;
   /**
    * Zoom the graph in and out with the mouse wheel (or a trackpad pinch) round the pointer, and by
-   * pinching with two fingers on a touch screen, between `maxZoomOut` and `maxZoomIn`.
+   * pinching with two fingers on a touch screen, between `maxZoomOut` and `maxZoomIn` (default:
+   * local false, global true).
    */
   zoom: boolean;
-  /** With `zoom`, how far in the graph can be zoomed, as a percentage of its first size (>= 100). */
+  /**
+   * With `zoom`, how far in the graph can be zoomed, as a percentage of its first size (range: 100
+   * to 1600; default: 400).
+   */
   maxZoomIn: number;
-  /** With `zoom`, how far out the graph can be zoomed, as a percentage of its first size (1 to 100). */
+  /**
+   * With `zoom`, how far out the graph can be zoomed, as a percentage of its first size (range: 1
+   * to 100; default: 25).
+   */
   maxZoomOut: number;
-  /** Show a button that highlights `homePage` and brings it back into view, zoomed as at first. */
+  /**
+   * Show a button that highlights `homePage` and brings it back into view, zoomed as at first
+   * (default: local false, global true).
+   */
   homeButton: boolean;
-  /** The note the home button goes to, as a link would name it (`index`, `notes/start`). */
+  /**
+   * The note the home button goes to, as a link would name it (`index`, `notes/start`) (default:
+   * `"index"`).
+   */
   homePage: string;
-  /** Show a button that highlights the current note and centres the view on it. */
+  /**
+   * Show a button that highlights the current note and centres the view on it (default: local
+   * false, global true).
+   */
   locateButton: boolean;
-  /** Highlight the current note as soon as the graph is drawn, as the home button does. */
-  focusCurrent: boolean;
-  /** Link depth round the current note to show, or -1 for every note. */
+  /**
+   * Highlight the current note as soon as the graph opens, as the home button does (default: local
+   * false, global true).
+   */
+  focusCurrentOnOpen: boolean;
+  /**
+   * Link depth round the current note to show (-1 = every note; range: -1 or more; default: local
+   * 1, global -1).
+   */
   depth: number;
-  /** How spread out the graph is under the lens (1 = default). */
+  /** How spread out the graph is under the lens (range: 0.1 to 3; default: 1). */
   scale: number;
-  /** Label size, as a multiple of 15px. */
+  /** Label size, as a multiple of 15px (range: 0.2 to 2; default: 1). */
   fontSize: number;
-  /** Tags to leave out of the graph. */
-  removeTags: string[];
-  /** Show a node for each tag, linked to the notes tagged with it. */
+  /** Show a node for each tag, linked to the notes tagged with it (default: true). */
   showTags: boolean;
-  /** Show a button that hides tag nodes, shared by every graph and remembered. */
+  /** Show a button that hides tag nodes, shared by every graph and remembered (default: true). */
   tagToggle: boolean;
-  /** Show a node for each external (http/https) link. */
+  /** Show a node, drawn as a diamond, for each external (http/https) link (default: true). */
   showExternalLinks: boolean;
-  /** Draw a node as an image when a note links to it with an image inside the link. */
+  /**
+   * Draw a node as an image when a note links to it with an image inside the link (default: true).
+   */
   showLinkImages: boolean;
-  /** While a node is highlighted, dim everything that isn't linked to it. */
-  focusOnHover: boolean;
+  /**
+   * Whether nodes can be focused. On, a click (or tap) on a node highlights it and its neighbours
+   * and dims everything not linked to it, and a second click opens it. Off, a click opens it
+   * straight away (default: local false, global true).
+   */
+  focusNodes: boolean;
   /**
    * Obsidian's graph filters, named as in its `graph.json`. `search` shows only the notes an
    * Obsidian search query finds (empty: every note); the current note is always shown. It is
-   * typed into the search button's field on the graph, not set among the other settings.
+   * typed into the search button's field on the graph, not set among the other settings (default:
+   * `""`).
    */
   search: string;
-  /** Show a node for each file that isn't a note (an image, a PDF) that a note links to. */
+  /**
+   * Show a node for each file that isn't a note (an image, a PDF) that a note links to (default:
+   * false).
+   */
   showAttachments: boolean;
-  /** Leave out links to notes that don't exist yet (Obsidian's "Existing files only"). */
+  /**
+   * Leave out links to notes that don't exist yet (Obsidian's "Existing files only") (default:
+   * true).
+   */
   hideUnresolved: boolean;
-  /** Show nodes that have no links in the graph. */
+  /** Show nodes that have no links in the graph (default: true). */
   showOrphans: boolean;
   display: GraphDisplayOptions;
   forces: GraphForceOptions;
@@ -91,7 +129,7 @@ export const localGraphDefaults: GraphConfig = {
   homeButton: false,
   homePage: "index",
   locateButton: false,
-  focusCurrent: false,
+  focusCurrentOnOpen: false,
   depth: 1,
   scale: 1,
   fontSize: 1,
@@ -99,8 +137,7 @@ export const localGraphDefaults: GraphConfig = {
   tagToggle: true,
   showExternalLinks: true,
   showLinkImages: true,
-  removeTags: [],
-  focusOnHover: false,
+  focusNodes: false,
   search: "",
   showAttachments: false,
   hideUnresolved: true,
@@ -115,12 +152,11 @@ export const globalGraphDefaults: GraphConfig = {
   ...localGraphDefaults,
   drag: true,
   depth: -1,
-  removeTags: ["#"],
-  focusOnHover: true,
+  focusNodes: true,
   zoom: true,
   homeButton: true,
   locateButton: true,
-  focusCurrent: true,
+  focusCurrentOnOpen: true,
   display: { ...globalDisplayOptions },
   forces: { ...globalForceOptions },
 };
@@ -133,7 +169,6 @@ export function mergeGraphConfig(
   return {
     ...defaults,
     ...overrides,
-    removeTags: [...(overrides?.removeTags ?? defaults.removeTags)],
     display: { ...defaults.display, ...overrides?.display },
     forces: { ...defaults.forces, ...overrides?.forces },
   };

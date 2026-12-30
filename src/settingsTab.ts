@@ -124,7 +124,7 @@ export class DandelionSettingTab extends PluginSettingTab {
     return [{ type: "group", heading: "Graphs", items: pages }];
   }
 
-  /** The graph settings a control key (`globalGraph.display.lens`) is in, and its key there. */
+  /** The graph settings a control key (`globalGraph.display.lensMode`) is in, and its key there. */
   private locate(key: string): { config: GraphConfig; key: string } | null {
     const dot = key.indexOf(".");
     const kind = key.slice(0, dot);

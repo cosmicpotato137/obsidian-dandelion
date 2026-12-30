@@ -36,20 +36,52 @@ function knownKeys(values: unknown, known: object): Record<string, unknown> | un
 }
 
 /**
- * Saved settings (anything loadData gave) over the defaults; missing or mistyped groups ignored,
- * and options that are gone (hover highlighting, say) dropped.
+ * A graph's saved settings from before options were renamed (Dandelion 1.4 and earlier), in
+ * today's names: `focusCurrent` is `focusCurrentOnOpen`; `display.lens` is `lensMode` (`"focus"`
+ * is `"follow"`, `"scroll"` is `"fixed"`); `display.organic` and `organicStyle` are `graphStyle`
+ * (`organic: false` is `"none"`); `forces.hoverSettleFade` is `simulationStopTime`; and
+ * `display.lensSmoothing`, a fraction then, is a percentage now. Saved settings always held every
+ * option, so those with `display.lens` are from then. Anything else is left as it was.
+ */
+export function migrateGraphSettings(saved: unknown): unknown {
+  if (!isObject(saved)) return saved;
+  const out: Record<string, unknown> = { ...saved };
+  if ("focusCurrent" in out && !("focusCurrentOnOpen" in out)) {
+    out.focusCurrentOnOpen = out.focusCurrent;
+  }
+  if (isObject(out.display)) {
+    const display: Record<string, unknown> = { ...out.display };
+    if (typeof display.lens === "string" && !("lensMode" in display)) {
+      const lens = display.lens;
+      display.lensMode = lens === "focus" ? "follow" : lens === "scroll" ? "fixed" : lens;
+      if (typeof display.lensSmoothing === "number") display.lensSmoothing *= 100;
+    }
+    if (!("graphStyle" in display)) {
+      if (display.organic === false) display.graphStyle = "none";
+      else if (typeof display.organicStyle === "string") display.graphStyle = display.organicStyle;
+    }
+    out.display = display;
+  }
+  if (isObject(out.forces) && "hoverSettleFade" in out.forces) {
+    out.forces = { simulationStopTime: out.forces.hoverSettleFade, ...out.forces };
+  }
+  return out;
+}
+
+/**
+ * Saved settings (anything loadData gave) over the defaults: those saved under old names renamed
+ * (see migrateGraphSettings), missing or mistyped groups ignored, and options that are gone (hover
+ * highlighting, say) dropped.
  */
 export function mergeSettings(saved: unknown): DandelionSettings {
   const from = isObject(saved) ? saved : {};
   const graph = (kind: GraphKind, defaults: GraphConfig) => {
-    const over = knownKeys(from[kind], defaults) as PartialGraphConfig | undefined;
+    const over = knownKeys(migrateGraphSettings(from[kind]), defaults) as
+      PartialGraphConfig | undefined;
     return mergeGraphConfig(defaults, {
       ...over,
       display: knownKeys(over?.display, defaults.display),
       forces: knownKeys(over?.forces, defaults.forces),
-      removeTags: Array.isArray(over?.removeTags)
-        ? over.removeTags.filter((t): t is string => typeof t === "string")
-        : undefined,
     });
   };
   return {
@@ -80,14 +112,4 @@ export function setPath(root: unknown, path: string, value: unknown): boolean {
   if (!isObject(at) || last === undefined) return false;
   at[last] = value;
   return true;
-}
-
-/** Tags typed into a setting: separated by commas or spaces, each without its `#`. */
-export function parseTagList(text: string): string[] {
-  const out: string[] = [];
-  for (const part of text.split(/[\s,]+/)) {
-    const tag = part.replace(/^#/, "").trim();
-    if (tag !== "" && !out.includes(tag)) out.push(tag);
-  }
-  return out;
 }

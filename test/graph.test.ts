@@ -143,7 +143,7 @@ describe("renderGraph", () => {
       (b) => b.dataset["icon"],
     );
     expect(icons).toEqual(["home", "locate-fixed", "tag"]);
-    // focusCurrent highlights the current note.
+    // focusCurrentOnOpen highlights the current note.
     expect(handle!.hovered()).toBe("a.md");
     // Drawn somewhere real (a highlighted neighbourhood may reach past the canvas).
     const nodes = lastNodes();
@@ -232,7 +232,7 @@ describe("renderGraph", () => {
       container,
       host({
         attach: (h) => (handle = h),
-        config: { ...mergeGraphConfig(globalGraphDefaults), focusCurrent: false },
+        config: { ...mergeGraphConfig(globalGraphDefaults), focusCurrentOnOpen: false },
       }),
     );
     await wait(100);
@@ -252,36 +252,42 @@ describe("renderGraph", () => {
     teardown();
   });
 
-  it("selects a node clicked on the local graph, and opens it at the second click", async () => {
-    let handle: GraphHandle | null = null;
-    const h = host({
-      attach: (x) => (handle = x),
-      // Settings from before every graph was click to navigate, which made a click open at once.
-      config: mergeGraphConfig(localGraphDefaults, {
-        hover: false,
-        clickToNavigate: false,
-        tapAction: "open",
-        display: { lens: "focus", lensMagnification: 1, hoverDelay: 0 },
-      } as Parameters<typeof mergeGraphConfig>[1]),
-    });
-    const teardown = await renderGraph(container, h);
-    await wait(400);
-    const canvas = container.querySelector("canvas")!;
-    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: W, height: H }) as DOMRect;
-    const nodes = lastNodes();
-    // The first node drawn.
-    const x = nodes[0]!;
-    const y = nodes[1]!;
-    canvas.dispatchEvent(new PointerEvent("pointermove", at(x, y)));
-    await wait(100);
-    expect(handle!.hovered()).toBeNull();
-    click(canvas, x, y);
-    const clicked = handle!.hovered();
-    expect(clicked).toBeTruthy();
-    expect(h.opened).toEqual([]);
-    click(canvas, x, y);
-    expect(h.opened).toEqual([clicked]);
-    teardown();
+  it("opens a node clicked on the local graph at once, or with focusNodes, at the second click", async () => {
+    for (const focusNodes of [false, true]) {
+      let handle: GraphHandle | null = null;
+      const h = host({
+        attach: (x) => (handle = x),
+        config: mergeGraphConfig(localGraphDefaults, {
+          focusNodes,
+          display: { lensMode: "follow", lensMagnification: 1 },
+        }),
+      });
+      const teardown = await renderGraph(container, h);
+      await wait(400);
+      const canvas = container.querySelector("canvas")!;
+      canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: W, height: H }) as DOMRect;
+      const nodes = lastNodes();
+      // The first node drawn.
+      const x = nodes[0]!;
+      const y = nodes[1]!;
+      canvas.dispatchEvent(new PointerEvent("pointermove", at(x, y)));
+      await wait(100);
+      expect(handle!.hovered()).toBeNull();
+      expect(canvas.style.cursor).toBe("pointer");
+      click(canvas, x, y);
+      if (focusNodes) {
+        const clicked = handle!.hovered();
+        expect(clicked).toBeTruthy();
+        expect(h.opened).toEqual([]);
+        click(canvas, x, y);
+        expect(h.opened).toEqual([clicked]);
+      } else {
+        // Nothing is highlighted: the click opened the node.
+        expect(handle!.hovered()).toBeNull();
+        expect(h.opened).toHaveLength(1);
+      }
+      teardown();
+    }
   });
 
   it("selects a node by its label, with a click or a tap", async () => {
@@ -297,11 +303,11 @@ describe("renderGraph", () => {
       const h = host({
         attach: (x) => (handle = x),
         config: mergeGraphConfig(globalGraphDefaults, {
-          focusCurrent: false,
+          focusCurrentOnOpen: false,
           display: {
-            lens: pointerType === "mouse" ? "focus" : "scroll",
+            lensMode: pointerType === "mouse" ? "follow" : "fixed",
             lensMagnification: 1,
-            lensLabelRadius: 0,
+            textFadeThreshold: -1,
           },
         }),
       });
@@ -334,8 +340,8 @@ describe("renderGraph", () => {
     const h = host({
       attach: (x) => (handle = x),
       config: mergeGraphConfig(globalGraphDefaults, {
-        focusCurrent: false,
-        display: { lens: "focus", lensMagnification: 1 },
+        focusCurrentOnOpen: false,
+        display: { lensMode: "follow", lensMagnification: 1 },
       }),
     });
     const teardown = await renderGraph(container, h);
