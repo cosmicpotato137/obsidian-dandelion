@@ -260,7 +260,3 @@ global graph's settings panel), `settings.ts` and `settingsTab.ts`.
 The tests run the graph end to end in happy-dom against a mock WebGL2 context, and the plugin
 against a small stand-in for the Obsidian API (`test/__mocks__/obsidian.ts`); there is no GPU or
 Obsidian in them, so how the graph looks still needs checking in Obsidian itself.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
