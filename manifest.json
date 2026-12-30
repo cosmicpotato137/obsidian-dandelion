@@ -1,7 +1,7 @@
 {
   "id": "dandelion",
   "name": "Dandelion",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minAppVersion": "1.5.0",
   "description": "An organic graph view with a fisheye lens: notes melt together in a WebGL membrane, the area under the mouse is magnified, and hovered notes pull their neighbours in.",
   "author": "cosmicpotato137",
