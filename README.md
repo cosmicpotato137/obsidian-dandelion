@@ -45,36 +45,9 @@ npm run build
 
 | Where                                 | What                                                                                                                          |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Ribbon icon, or **Open global graph** | Every note in the vault, in a tab of its own. It opens on the current note, highlighted.                                      |
-| **Open local graph**                  | The notes round the open note, in the right sidebar. It follows the note you're on; its expand button opens the global graph. |
-| **Toggle tags**                       | The same as the tag button on a graph: hides tag nodes in every graph, remembered for the vault.                              |
-
-Every graph navigates by clicks. With **Highlight on click** (`focusNodes`, on for the global
-graph), the first click on a node highlights it and its neighbours and dims the rest, and a
-second click opens it (Ctrl/Cmd-click for a new tab): a note opens, a tag is searched for, and an
-external link opens in the browser. Clicking a highlighted neighbour highlights that one instead,
-and clicking anywhere else only clears the highlight. Without it (the local graph's default), a
-click opens the node straight away. Resting the mouse on a node highlights nothing. A node's label
-works as the node does: click it to highlight the node, and again to open it. Taps on a touch screen do the same, and bring the tapped note to the middle of
-the lens; there, the highlighted notes' labels come and go with the lens as every label does with
-nothing highlighted, so they don't crowd a small screen. With the Page preview core plugin on,
-pointing at a note with Ctrl/Cmd held previews it.
-
-Notes you have opened are drawn in the visited colour; the first time, the notes opened recently
-count. A note's label is its `title` frontmatter, or else its file name. Tags that differ only in
-case are one node, as in Obsidian. The graphs follow the last Markdown note opened:
-images, PDFs and canvases leave them where they were.
-
-A graph's buttons sit in a small pane in its top right corner. The search button (a magnifying
-glass) opens a search field under them: the graph then shows only the notes the search finds (see
-Searching). The button stays lit while a search is on, open or shut; Escape shuts the field. On the
-global graph, the gear opens a settings panel under them, like the one on Obsidian's own graph:
-**Filters** first, then the rest of the options in sections that fold shut. Changes apply at once and are saved, as in
-the settings tab. Hover an option's name for what it does. Tap anywhere outside the panel on a
-touch screen to close it. The panel stays open (or shut), and
-its sections as you left them. Tags have no switch there: the tag button beside the gear shows
-and hides them (the settings tab still has **Tags**, which takes the tag nodes and the button
-away altogether).
+| **Open global graph** | Opens a global graph view, and highlights the current note, if one exists. |
+| **Open local graph** | Opens the local graph view, with the current note and its immediate neighbors. |
+| **Toggle tags** | Shows or hides tags for all graphs. |
 
 ### Searching
 
@@ -224,12 +197,9 @@ How the graph arranges itself, and when it stops moving.
 | Stop after     | `forces.stopAfter`          | `5`                   | 0 to 60 s     | Stop all movement this long after the graph was last disturbed (opened, highlighted, dragged). 0 (never) lets it run until it settles.                                                         |
 | Stop threshold | `forces.stopEnergy`         | `0.001`               | 0 to 100 %    | Stop all movement once it has calmed to this percentage of its peak energy. Higher values stop sooner; above 0.001 the graph may stop before it has finished arranging itself. 0 turns it off. |
 
-### Defaults and saved settings
+### Saved settings
 
-A default written `1` (global `-1`) differs between the local and the global graph. The sliders
-cover each range, and a number outside it is clamped to it.
-
-The settings are saved in `.obsidian/plugins/dandelion/data.json`, under `localGraph` and
+Settings are saved in `.obsidian/plugins/dandelion/data.json`, under `localGraph` and
 `globalGraph`, by the keys above: a key written `display.x` or `forces.x` goes in that graph's
 `display` or `forces` group. Anything left out takes its default.
 
@@ -243,17 +213,6 @@ The settings are saved in `.obsidian/plugins/dandelion/data.json`, under `localG
   "globalGraph": { "homePage": "index", "display": { "graphStyle": "goo" } }
 }
 ```
-
-The filters' keys are those of Obsidian's own `graph.json`. Saved settings that Dandelion no longer
-has are dropped when the plugin loads: those for hovering (`hover`, `clickToNavigate`, `tapAction`,
-`hoverDelay`, `hoverLinkSlack`, `hoverShift`, `hoverEdgeBias`, `hoverRestHold` and
-`hoverFocusHold`), `focusOnHover`, `removeTags`, `lensLinkPull`, `lensLinkPullRadius`,
-`lensLabelRadius` and `lensSpread`. Settings
-saved by Dandelion 1.4 and earlier under old names are renamed: `focusCurrent` to
-`focusCurrentOnOpen`, `display.lens` to `display.lensMode` (`focus` to `follow`, `scroll` to
-`fixed`), `display.organic` and `display.organicStyle` to `display.graphStyle` (`organic: false` to
-`none`) and `forces.hoverSettleFade` to `forces.simulationStopTime`. `display.lensSmoothing`, a
-fraction then, becomes a percentage.
 
 ## Colours
 
@@ -276,18 +235,6 @@ in a CSS snippet to recolour it:
   --dandelion-tertiary: var(--color-green);
 }
 ```
-
-## Where the graph comes from
-
-- The data comes from Obsidian's metadata cache: resolved links (including embeds and
-  frontmatter links) between Markdown notes, and every tag, inline or in frontmatter. External
-  links and link images aren't in the cache, so each note's text is read for them (skipping
-  frontmatter, code and comments), and read again only when the note changes.
-- Tag nodes have no page to open, so clicking one searches for the tag, and it counts as visited
-  from then.
-- External link images are fetched with Obsidian's `requestUrl`, which isn't held to CORS, so
-  logos from sites that send no CORS headers load too.
-- d3 is bundled, and graphs work in pop-out windows.
 
 ## Development
 
