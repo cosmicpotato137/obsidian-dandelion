@@ -696,6 +696,10 @@ describe("the toolbar and the graphs' settings panels", () => {
       expect(declared(toolbar, "max-height")).toEqual([
         "calc(100% - 2 * var(--size-4-2) - var(--dandelion-covered, 0px))",
       ]);
+      // A panel taller than that scrolls; the buttons and search field above it keep their height.
+      expect(declared(toolbar.querySelector(".dandelion-panel")!, "flex-shrink")).toEqual([]);
+      for (const cls of [".dandelion-toolbar-row", ".dandelion-search"])
+        expect(declared(toolbar.querySelector(cls)!, "flex-shrink")).toEqual(["0"]);
       // Away from the toolbar, it covers nothing it holds.
       status.getBoundingClientRect = rect(200, 574, 700, 600);
       env.fire("resize");
