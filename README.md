@@ -6,6 +6,8 @@
 
 An organic graph view for Obsidian.
 
+[Demo](https://portfolio.cilantro.cc/graph)
+
 ## Features
 
 - **Local & Global Views** - See connections to the current page or explore the entire graph.
