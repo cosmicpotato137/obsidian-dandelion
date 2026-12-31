@@ -43,11 +43,12 @@ npm run build
 
 ## Usage
 
-| Command                                 | What                                                                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Open global graph** | Opens a global graph view, and highlights the current note, if one exists. |
-| **Open local graph** | Opens the local graph view, with the current note and its immediate neighbors. |
-| **Toggle tags** | Shows or hides tags for all graphs. |
+| Command                       | What                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Open global graph**         | Opens a global graph view, and highlights the current note, if one exists.                        |
+| **Open local graph**          | Opens the local graph view, with the current note and its immediate neighbors.                    |
+| **Toggle tags**               | Shows or hides tags for all graphs.                                                               |
+| **Export or import settings** | Opens a window to copy every setting as JSON, or paste settings in (see Exporting and importing). |
 
 ### Search
 
@@ -75,13 +76,13 @@ Searching in dandelion works the same way as the obsidian graph view.
 
 Which notes, tags and files appear in the graph.
 
-| Setting             | Key               | Default           | Range      | Description                                                                                                                                         |
-| ------------------- | ----------------- | ----------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tags                | `showTags`        | `true`            |            | Show tags as nodes, linked to the notes that use them. Off, the tag button goes too. Not in the global graph's panel, where the tag button does it. |
-| Attachments         | `showAttachments` | `false`           |            | Show images, PDFs and other files that notes link to.                                                                                               |
-| Existing files only | `hideUnresolved`  | `true`            |            | Hide links to notes that don't exist yet. Off, they are nodes too, and clicking one creates the note.                                               |
-| Orphans             | `showOrphans`     | `true`            |            | Show notes with no links in the graph.                                                                                                              |
-| Depth               | `depth`           | `1` (global `-1`) | -1 or more | How many links from the open note to show. -1 ("all") shows the whole vault.                                                                        |
+| Setting             | Key               | Default           | Range      | Description                                                                                                                                  |
+| ------------------- | ----------------- | ----------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tags                | `showTags`        | `true`            |            | Show tags as nodes, linked to the notes that use them. Off, the tag button goes too. Not in the graph's panel, where the tag button does it. |
+| Attachments         | `showAttachments` | `false`           |            | Show images, PDFs and other files that notes link to.                                                                                        |
+| Existing files only | `hideUnresolved`  | `true`            |            | Hide links to notes that don't exist yet. Off, they are nodes too, and clicking one creates the note.                                        |
+| Orphans             | `showOrphans`     | `true`            |            | Show notes with no links in the graph.                                                                                                       |
+| Depth               | `depth`           | `1` (global `-1`) | -1 or more | How many links from the open note to show. -1 ("all") shows the whole vault.                                                                 |
 
 ### Content
 
@@ -95,27 +96,21 @@ Tags, links to websites and images as nodes.
 
 ### Navigation
 
-Dragging, zooming and the buttons on the graph.
+Dragging, zooming, highlighting and the buttons on the graph.
 
-| Setting                | Key                  | Default                 | Range       | Description                                                                                                          |
-| ---------------------- | -------------------- | ----------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| Drag nodes             | `drag`               | `false` (global `true`) |             | Move nodes by dragging them with the mouse. On a touch screen, dragging always moves the whole graph.                |
-| Zoom                   | `zoom`               | `false` (global `true`) |             | Zoom with the scroll wheel, a trackpad pinch or two fingers.                                                         |
-| Maximum zoom in        | `maxZoomIn`          | `400`                   | 100 to 1600 | With Zoom, how far you can zoom in, as a percentage of the graph's first size.                                       |
-| Maximum zoom out       | `maxZoomOut`         | `25`                    | 1 to 100    | With Zoom, how far you can zoom out, as a percentage of the graph's first size.                                      |
-| Home button            | `homeButton`         | `false` (global `true`) |             | Show a button that highlights the home note, brings it into view and zooms back to the first size.                   |
-| Home note              | `homePage`           | `"index"`               |             | The note the home button goes to, named as a link would name it (`index`, `notes/start`), found from the vault root. |
-| Locate button          | `locateButton`       | `false` (global `true`) |             | Show a button that highlights the open note and centres the view on it.                                              |
-| Start at the open note | `focusCurrentOnOpen` | `false` (global `true`) |             | When the graph opens, highlight the open note and centre the view on it.                                             |
-
-### Highlighting
-
-What a click on a note does, and how the highlight fades.
-
-| Setting            | Key                 | Default                 | Range        | Description                                                                                                                                                         |
-| ------------------ | ------------------- | ----------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Highlight on click | `focusNodes`        | `false` (global `true`) |              | A click (or tap) on a note or its label highlights it and its neighbours and dims the rest, and a second click opens it. Off, a click opens the note straight away. |
-| Highlight fade     | `display.hoverFade` | `250` (global `1000`)   | 0 to 2000 ms | How long the highlight takes to appear and disappear. 0 switches at once.                                                                                           |
+| Setting                | Key                  | Default                 | Range        | Description                                                                                                                                                                   |
+| ---------------------- | -------------------- | ----------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drag nodes             | `drag`               | `false` (global `true`) |              | Move nodes by dragging them with the mouse. A dragged node's neighbours follow it; the rest of the graph stays put. On a touch screen, dragging always moves the whole graph. |
+| Zoom                   | `zoom`               | `false` (global `true`) |              | Zoom with the scroll wheel, a trackpad pinch or two fingers.                                                                                                                  |
+| Maximum zoom in        | `maxZoomIn`          | `400`                   | 100 to 1600  | With Zoom, how far you can zoom in, as a percentage of the graph's first size.                                                                                                |
+| Maximum zoom out       | `maxZoomOut`         | `25`                    | 1 to 100     | With Zoom, how far you can zoom out, as a percentage of the graph's first size.                                                                                               |
+| Home button            | `homeButton`         | `false` (global `true`) |              | Show a button that highlights the home note, brings it into view and zooms back to the first size.                                                                            |
+| Home note              | `homePage`           | `"index"`               |              | The note the home button goes to, named as a link would name it (`index`, `notes/start`), found from the vault root.                                                          |
+| Search button          | `searchButton`       | `false` (global `true`) |              | Show a button that opens a search field to filter the graph by (see Search). Off, the graph isn't searched.                                                                   |
+| Locate button          | `locateButton`       | `false` (global `true`) |              | Show a button that highlights the open note and centres the view on it.                                                                                                       |
+| Start at the open note | `focusCurrentOnOpen` | `false` (global `true`) |              | When the graph opens, highlight the open note and centre the view on it.                                                                                                      |
+| Highlight on click     | `focusNodes`         | `false` (global `true`) |              | A click (or tap) on a note or its label highlights it and its neighbours and dims the rest, and a second click opens it. Off, a click opens the note straight away.           |
+| Highlight fade         | `display.hoverFade`  | `250` (global `1000`)   | 0 to 2000 ms | How long the highlight takes to appear and disappear. 0 switches at once.                                                                                                     |
 
 ### Appearance
 
@@ -193,6 +188,14 @@ Settings are saved in `.obsidian/plugins/dandelion/data.json`, under `localGraph
 }
 ```
 
+### Exporting and importing
+
+**Export or import settings** (in Dandelion's settings, under Export and import, or as a command)
+opens a window with every setting of both graphs as JSON, in the same shape as above. Copy it to
+keep or share your settings. To import, replace the text with settings you copied before and
+click **Import**: options left out take their defaults, and a value of the wrong type is ignored
+(the notice says which).
+
 ## Colours
 
 The graph takes its colours from the theme, through CSS variables on `.dandelion-graph`. Set them
@@ -233,8 +236,9 @@ data and is called back to open notes, and its handle also resizes, recolours an
 The rest is the Obsidian side: `main.ts` (the plugin), `view.ts` (the two views and their
 toolbars), `vault.ts` (the vault index), `markdown.ts` (external links and link images in a note's
 text), `filter.ts` and `search.ts` (Obsidian's graph filters and search syntax), `options.ts`
-(every option, in its section, as both the settings tab and the panel show it), `panel.ts` (the
-global graph's settings panel), `settings.ts` and `settingsTab.ts`.
+(every option, in its section, as both the settings tab and the panels show it), `panel.ts` (each
+graph's settings panel), `settings.ts`, `settingsTab.ts` and `transfer.ts` (the export and import
+window).
 
 The tests run the graph end to end in happy-dom against a mock WebGL2 context, and the plugin
 against a small stand-in for the Obsidian API (`test/__mocks__/obsidian.ts`); there is no GPU or

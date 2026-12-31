@@ -1,9 +1,10 @@
-// The global graph's settings panel, opened from the gear in its toolbar, like the panel on
-// Obsidian's own graph: Filters first (attachments, existing files only, orphans), then every other
-// option, each section folding shut. Changes apply at once and are saved, as in the settings tab,
-// which shows the same options, and also the ones a button on the graph is for here (tags: the tag
-// toggle). The search has a button of its own on the graph (see view.ts). On a touch screen, a tap
-// anywhere outside the panel closes it (see view.ts).
+// A graph's settings panel, opened from the gear in its toolbar, like the panel on Obsidian's own
+// graph, with that graph's options (the local graph's or the global graph's): Filters first
+// (attachments, existing files only, orphans), then every other option, each section folding shut.
+// Changes apply at once and are saved, as in the settings tab, which shows the same options, and
+// also the ones a button on the graph is for here (tags: the tag toggle). The search has a button
+// of its own on the graph (see view.ts). On a touch screen, a tap anywhere outside the panel closes
+// it (see view.ts).
 
 import { Setting, debounce, setIcon } from "obsidian";
 import type DandelionPlugin from "./main";

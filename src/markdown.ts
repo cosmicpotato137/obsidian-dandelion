@@ -1,6 +1,5 @@
 // Finds what Obsidian's metadata cache doesn't record in a note's Markdown: its external links,
-// and links with an image inside them. graph-view's emitter found these in Quartz's HTML; here they
-// are read from the source, as Obsidian would render it.
+// and links with an image inside them, read from the source as Obsidian would render it.
 
 import type { ExternalLink } from "./graph/layout";
 

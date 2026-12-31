@@ -1,4 +1,5 @@
 import { addIcon, debounce, Plugin, requestUrl, TFile, type App } from "obsidian";
+import { TransferModal } from "./transfer";
 import { tagKey } from "./graph/layout";
 import iconSvg from "./icon.svg";
 import { defaultSettings, mergeSettings, type DandelionSettings, type GraphKind } from "./settings";
@@ -39,11 +40,37 @@ type WithInternalPlugins = App & {
   internalPlugins?: { getPluginById?(id: string): { instance?: GlobalSearch } | null };
 };
 
-/** The global graph's settings panel, as it is kept between sessions. */
+/** The graphs' settings panels, as they are kept between sessions. */
 export interface PanelState {
-  open: boolean;
-  /** Section IDs (see options.ts) folded shut; Filters is open and the rest shut unless set. */
+  /** Whether each graph's panel is open. */
+  open: Record<GraphKind, boolean>;
+  /**
+   * Section IDs (see options.ts) folded shut, in both panels; Filters is open and the rest shut
+   * unless set.
+   */
   folded: Record<string, boolean>;
+}
+
+/**
+ * The panels' state as saved, or as it is by default. Before the local graph had a panel, `open`
+ * was whether the global graph's was.
+ */
+export function loadPanelState(saved: unknown): PanelState {
+  const state: PanelState = { open: { localGraph: false, globalGraph: false }, folded: {} };
+  if (!saved || typeof saved !== "object") return state;
+  const { open, folded } = saved as { open?: unknown; folded?: unknown };
+  if (open === true) state.open.globalGraph = true;
+  else if (open && typeof open === "object") {
+    const byKind = open as Partial<Record<GraphKind, unknown>>;
+    state.open.localGraph = byKind.localGraph === true;
+    state.open.globalGraph = byKind.globalGraph === true;
+  }
+  if (folded && typeof folded === "object") {
+    for (const [id, shut] of Object.entries(folded)) {
+      if (typeof shut === "boolean") state.folded[id] = shut;
+    }
+  }
+  return state;
 }
 
 export default class DandelionPlugin extends Plugin {
@@ -54,8 +81,8 @@ export default class DandelionPlugin extends Plugin {
   visited = new Set<string>();
   /** Whether the tag toggle hides tags, kept per vault on this device. */
   hideTags = false;
-  /** The global graph's settings panel: whether it is open, and which sections are folded. */
-  panel: PanelState = { open: false, folded: {} };
+  /** The graphs' settings panels: whether each is open, and which sections are folded. */
+  panel: PanelState = loadPanelState(null);
   settingTab: DandelionSettingTab | null = null;
 
   private index!: VaultIndex;
@@ -75,13 +102,7 @@ export default class DandelionPlugin extends Plugin {
       this.visited = new Set(visited.filter((v): v is string => typeof v === "string"));
     }
     this.hideTags = this.loadLocal("hide-tags") === true;
-    const panel = this.loadLocal("panel") as Partial<PanelState> | null;
-    if (panel && typeof panel === "object") {
-      this.panel = {
-        open: panel.open === true,
-        folded: typeof panel.folded === "object" && panel.folded ? { ...panel.folded } : {},
-      };
-    }
+    this.panel = loadPanelState(this.loadLocal("panel"));
 
     addIcon("dandelion", ICON);
     this.registerView(LOCAL_VIEW, (leaf) => new LocalGraphView(leaf, this));
@@ -107,6 +128,12 @@ export default class DandelionPlugin extends Plugin {
       name: "Toggle tags",
       icon: "tags",
       callback: () => void this.toggleTags(),
+    });
+    this.addCommand({
+      id: "export-import-settings",
+      name: "Export or import settings",
+      icon: "clipboard-copy",
+      callback: () => this.openTransfer(),
     });
     this.settingTab = new DandelionSettingTab(this.app, this);
     this.addSettingTab(this.settingTab);
@@ -161,7 +188,18 @@ export default class DandelionPlugin extends Plugin {
     await this.saveSettings();
   }
 
-  /** Remembers the global graph's panel as it is now (see `panel`). */
+  /** Opens the window that exports and imports every setting as JSON (see transfer.ts). */
+  openTransfer(): void {
+    new TransferModal(this.app, this).open();
+  }
+
+  /** Replaces every setting with `settings` (read by transfer.ts), saves them and redraws. */
+  async importSettings(settings: DandelionSettings): Promise<void> {
+    this.settings = settings;
+    await this.saveSettings();
+  }
+
+  /** Remembers the graphs' panels as they are now (see `panel`). */
   savePanel(): void {
     this.saveLocal("panel", this.panel);
   }

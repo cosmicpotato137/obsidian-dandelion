@@ -65,15 +65,22 @@
   box-shadow: var(--shadow-s);
 }
 
+/* As tall as the pane allows, less what Obsidian draws over the bottom of it beside the toolbar
+   (the status bar, or the mobile app's bars), which view.ts measures into --dandelion-covered. */
 .dandelion-toolbar {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  max-height: calc(100% - 2 * var(--size-4-2));
+  max-height: calc(100% - 2 * var(--size-4-2) - var(--dandelion-covered, 0px));
 }
 
-/* No buttons (none asked for, or no graph drawn yet): no pane. */
-.dandelion-toolbar:not(:has(.dandelion-toolbar-row button)) {
+/* No buttons shown (none asked for, or no graph drawn yet): no pane. */
+.dandelion-toolbar:not(:has(.dandelion-toolbar-row button:not([hidden]))) {
+  display: none;
+}
+
+/* A button the settings turn off (the search button). */
+.dandelion-toolbar-row button[hidden] {
   display: none;
 }
 
@@ -100,8 +107,8 @@
   color: var(--interactive-accent);
 }
 
-/* The global graph's settings panel, under the buttons while the gear is on, and the search
-   field, under the buttons (above the panel) while the search button is on. */
+/* The graph's settings panel, under the buttons while the gear is on, and the search field, under
+   the buttons (above the panel) while the search button is on. */
 .dandelion-toolbar.is-open,
 .dandelion-toolbar.is-searching {
   width: var(--graph-controls-width, 240px);
@@ -256,4 +263,23 @@
 
 .dandelion-view .graph-tags-toggle[aria-pressed="true"] .graph-tags-toggle-slash {
   display: inline;
+}
+
+/* The window that exports and imports the settings: their JSON in a box to copy from or paste
+   into, with any problem reading pasted settings under it. */
+.dandelion-transfer-text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 16em;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  resize: vertical;
+}
+
+.dandelion-transfer-error {
+  min-height: 1.5em;
+  margin-top: var(--size-2-2);
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
 }

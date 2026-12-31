@@ -1,6 +1,5 @@
-// The vault as the graph sees it, standing in for Quartz's content index and the files graph-view's
-// emitter wrote: every note with its title, links and tags, its external links, and the images
-// links with an image inside them give the nodes they point to.
+// The vault as the graph sees it: every note with its title, links and tags, its external links,
+// and the images links with an image inside them give the nodes they point to.
 
 import { getAllTags, type App, type CachedMetadata, TFile } from "obsidian";
 import type { ContentDetails, ExternalLink } from "./graph/layout";
@@ -27,7 +26,7 @@ export interface ReadOptions {
 
 const httpUrl = /^https?:\/\//i;
 
-/** A note's title: its `title` frontmatter, as Quartz uses, or else its file name. */
+/** A note's title: its `title` frontmatter, or else its file name. */
 export function noteTitle(file: TFile, cache: CachedMetadata | null): string {
   const title: unknown = cache?.frontmatter?.["title"];
   if (typeof title === "string" && title.trim() !== "") return title.trim();

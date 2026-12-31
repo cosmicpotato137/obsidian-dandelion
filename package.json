@@ -2,7 +2,7 @@
   "name": "obsidian-dandelion",
   "version": "1.5.0",
   "private": true,
-  "description": "Dandelion: an organic, lens-magnified WebGL graph view for Obsidian, ported from quartz-dandelion.",
+  "description": "Dandelion: an organic, lens-magnified WebGL graph view for Obsidian.",
   "type": "module",
   "license": "MIT",
   "author": "cosmicpotato137",
