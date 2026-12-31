@@ -1,5 +1,5 @@
-// The graph settings: graph-view's `D3Config` (Graph.tsx), less the canvas size (a view fills its
-// pane), with the local and global graphs' defaults.
+// The graph settings, with the local and global graphs' defaults. A view fills its pane, so the
+// canvas has no size of its own here.
 
 import {
   defaultDisplayOptions,
@@ -95,10 +95,15 @@ export interface GraphConfig {
   /**
    * Obsidian's graph filters, named as in its `graph.json`. `search` shows only the notes an
    * Obsidian search query finds (empty: every note); the current note is always shown. It is
-   * typed into the search button's field on the graph, not set among the other settings (default:
-   * `""`).
+   * typed into the search button's field on the graph, not set among the other settings, and only
+   * applies while the graph has that button (`searchButton`) (default: `""`).
    */
   search: string;
+  /**
+   * Show the search button on the graph, which opens the field `search` is typed into. Without it
+   * the graph isn't searched (default: local false, global true).
+   */
+  searchButton: boolean;
   /**
    * Show a node for each file that isn't a note (an image, a PDF) that a note links to (default:
    * false).
@@ -139,6 +144,7 @@ export const localGraphDefaults: GraphConfig = {
   showLinkImages: true,
   focusNodes: false,
   search: "",
+  searchButton: false,
   showAttachments: false,
   hideUnresolved: true,
   showOrphans: true,
@@ -157,6 +163,7 @@ export const globalGraphDefaults: GraphConfig = {
   homeButton: true,
   locateButton: true,
   focusCurrentOnOpen: true,
+  searchButton: true,
   display: { ...globalDisplayOptions },
   forces: { ...globalForceOptions },
 };

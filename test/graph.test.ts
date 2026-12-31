@@ -395,4 +395,72 @@ describe("renderGraph", () => {
     expect(handle!.hovered()).toBeNull();
     teardown();
   });
+
+  // Holds index.md down (moving it `by` CSS px, in steps) and gives back where every node is
+  // then, and where it was before.
+  async function holdIndex(focusNodes: boolean, by: [number, number]) {
+    let handle: GraphHandle | null = null;
+    const h = host({
+      attach: (x) => (handle = x),
+      // index.md links to a.md and b.md; c.md, in a cluster of its own, links to a.md.
+      data: new Map<string, ContentDetails>([
+        ["index.md", { title: "Home", links: ["a.md", "b.md"] }],
+        ["a.md", { title: "A", links: ["b.md"] }],
+        ["b.md", { title: "B", links: [] }],
+        ["c.md", { title: "C", links: ["a.md", "d.md", "e.md", "f.md", "g.md"] }],
+        ["d.md", { title: "D", links: ["e.md"] }],
+        ["e.md", { title: "E", links: ["f.md"] }],
+        ["f.md", { title: "F", links: ["g.md"] }],
+        ["g.md", { title: "G", links: ["d.md"] }],
+      ]),
+      config: mergeGraphConfig(globalGraphDefaults, {
+        focusNodes,
+        focusCurrentOnOpen: false,
+        showTags: false,
+        showExternalLinks: false,
+        display: { lensMode: "follow", lensMagnification: 1, lensReach: 0 },
+      }),
+    });
+    const teardown = await renderGraph(container, h);
+    await wait(1500);
+    const canvas = container.querySelector("canvas")!;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: W, height: H }) as DOMRect;
+    const nodes = lastNodes();
+    // index.md, drawn first.
+    const [x, y] = [nodes[0]!, nodes[1]!];
+    const before = handle!.positions();
+    canvas.dispatchEvent(new PointerEvent("pointerdown", at(x, y)));
+    for (let i = 1; i <= 10; i++) {
+      canvas.dispatchEvent(
+        new PointerEvent("pointermove", at(x + (by[0] * i) / 10, y + (by[1] * i) / 10)),
+      );
+      await wait(40);
+    }
+    await wait(400);
+    const during = handle!.positions();
+    canvas.dispatchEvent(new PointerEvent("pointerup", at(x + by[0], y + by[1])));
+    teardown();
+    return { before, during };
+  }
+
+  for (const focusNodes of [true, false]) {
+    it(`simulates a dragged node's neighbours apart from the rest (focusNodes ${focusNodes})`, async () => {
+      const held = await holdIndex(focusNodes, [0, 0]);
+      const { before, during } = await holdIndex(focusNodes, [-120, 60]);
+      const moved = (id: string) =>
+        Math.hypot(during[id]![0] - before[id]![0], during[id]![1] - before[id]![1]);
+      // The dragged node went with the pointer, and its neighbours followed it...
+      expect(moved("index.md")).toBeGreaterThan(100);
+      expect(moved("a.md")).toBeGreaterThan(30);
+      // ...but the rest of the graph, joined to them only by the link from c.md to a.md, went
+      // where it goes when the node is only held: the drag didn't pull it along.
+      for (const id of ["c.md", "d.md", "e.md", "f.md", "g.md"]) {
+        const apart = Math.hypot(
+          during[id]![0] - held.during[id]![0],
+          during[id]![1] - held.during[id]![1],
+        );
+        expect(apart).toBeLessThan(0.1 * moved("index.md"));
+      }
+    });
+  }
 });

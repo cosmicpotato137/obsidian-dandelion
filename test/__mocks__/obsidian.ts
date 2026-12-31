@@ -280,8 +280,37 @@ export class SearchComponent extends Control {
   }
 }
 
+/** Every notice shown, newest last. */
+export const notices: string[] = [];
+
 export class Notice {
-  constructor(public message: string) {}
+  constructor(public message: string) {
+    notices.push(message);
+  }
+}
+
+/** The modals open now, newest last. */
+export const openModals: Modal[] = [];
+
+export class Modal {
+  modalEl = document.createElement("div");
+  titleEl = document.createElement("div");
+  contentEl = document.createElement("div");
+  constructor(public app: unknown) {
+    this.modalEl.append(this.titleEl, this.contentEl);
+  }
+  open() {
+    document.body.appendChild(this.modalEl);
+    openModals.push(this);
+    this.onOpen();
+  }
+  close() {
+    this.onClose();
+    this.modalEl.remove();
+    openModals.splice(openModals.indexOf(this), 1);
+  }
+  onOpen() {}
+  onClose() {}
 }
 
 export const Keymap = { isModEvent: () => false };

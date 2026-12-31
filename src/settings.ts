@@ -1,5 +1,5 @@
-// The plugin's settings, kept in its data.json in the same shape as graph-view's options in a
-// Quartz config: `localGraph` and `globalGraph`, each with its `display` and `forces`.
+// The plugin's settings, kept in its data.json: `localGraph` and `globalGraph`, each with its
+// `display` and `forces`.
 
 import {
   globalGraphDefaults,

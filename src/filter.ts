@@ -68,7 +68,8 @@ export async function filterVault(
   config: GraphConfig,
   current: string | null,
 ): Promise<FilteredVault> {
-  const found = await searchedNotes(app, vault, config.search ?? "");
+  // The search is typed into the search button's field: without the button, there is none.
+  const found = await searchedNotes(app, vault, config.searchButton ? (config.search ?? "") : "");
   const shown = (path: string) => found === null || found.has(path) || path === current;
   const data = new Map<string, ContentDetails>();
   const kinds: Record<string, NodeKind> = {};

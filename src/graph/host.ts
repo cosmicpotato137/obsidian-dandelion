@@ -1,5 +1,5 @@
 // What the graph (graph.ts) needs from whoever draws it, and what it hands back: the typed face of
-// `renderGraph`, whose body keeps graph-view's untyped style.
+// `renderGraph`, whose body is untyped plain JavaScript.
 
 import type { GraphConfig } from "./config";
 import { renderGraph as render } from "./graph";

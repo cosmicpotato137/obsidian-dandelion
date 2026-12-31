@@ -1,5 +1,5 @@
-// The two graph views: the local graph, round the open note (graph-view's sidebar graph), and the
-// global graph of the whole vault (graph-view's pop-up), each filling its pane.
+// The two graph views: the local graph, round the open note, and the global graph of the whole
+// vault, each filling its pane.
 
 import {
   ItemView,
@@ -64,12 +64,15 @@ export abstract class GraphView extends ItemView implements HoverParent {
   private drawnSignature: string | null = null;
   private kinds: Record<string, NodeKind> = {};
   // The pane of buttons in the top right corner, which outlasts the graphs drawn under it: the
-  // graph's own buttons, and the global graph's settings panel (see `addToolbarButtons`).
+  // graph's own buttons, the search button and its field, and the gear and its settings panel.
   protected toolbar: HTMLElement | null = null;
   protected toolbarRow: HTMLElement | null = null;
-  // The search button's field, and whether it is open (see `addSearch`).
+  // The search button, its field, and whether that is open (see `addSearch`).
+  private searchButton: HTMLElement | null = null;
   private search: SearchComponent | null = null;
   private searchOpen = false;
+  // The settings panel the gear opens (see `addPanel`).
+  private panel: GraphPanel | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -92,18 +95,97 @@ export abstract class GraphView extends ItemView implements HoverParent {
     this.toolbar = this.contentEl.createDiv({ cls: "dandelion-toolbar" });
     this.toolbarRow = this.toolbar.createDiv({ cls: "dandelion-toolbar-row" });
     this.addSearch(this.toolbar, this.toolbarRow);
-    this.addToolbarButtons(this.toolbar, this.toolbarRow);
+    this.addPanel(this.toolbar, this.toolbarRow);
     // The pane's own window's, which may be a pop-out.
     const Watch =
       (this.contentEl.win as Window & typeof globalThis).ResizeObserver ?? ResizeObserver;
     this.sizeWatch = new Watch(() => this.onSize());
     this.sizeWatch.observe(this.graphEl);
+    // Obsidian's bars can come and go over the pane without it changing size.
+    this.registerEvent(this.app.workspace.on("resize", () => this.fitToolbar()));
+    this.registerEvent(this.app.workspace.on("layout-change", () => this.fitToolbar()));
     // Once the workspace is up, so the current note is known (and at once if it already is).
     this.app.workspace.onLayoutReady(() => void this.redraw());
   }
 
-  /** Adds the view's own buttons (after the graph's and the search button) to its toolbar. */
-  protected addToolbarButtons(_toolbar: HTMLElement, _row: HTMLElement): void {}
+  /**
+   * The gear, after the search button, and the settings panel it opens under the buttons, with
+   * this graph's options, as on Obsidian's own graph.
+   */
+  private addPanel(toolbar: HTMLElement, row: HTMLElement): void {
+    const gear = row.createEl("button", { cls: "clickable-icon dandelion-panel-toggle" });
+    drawIcon(gear, "settings");
+    gear.setAttribute(
+      "aria-label",
+      this.kind === "localGraph" ? "Local graph settings" : "Graph settings",
+    );
+    const panel = new GraphPanel(
+      this.plugin,
+      this.kind,
+      toolbar.createDiv({ cls: "dandelion-panel" }),
+    );
+    this.panel = panel;
+    const show = (open: boolean) => {
+      toolbar.toggleClass("is-open", open);
+      gear.toggleClass("is-active", open);
+      gear.setAttribute("aria-pressed", open ? "true" : "false");
+      // Drawn when opened, from the settings as they are then.
+      if (open) panel.render();
+      this.fitToolbar();
+    };
+    const setOpen = (open: boolean) => {
+      this.plugin.panel.open[this.kind] = open;
+      this.plugin.savePanel();
+      show(open);
+    };
+    gear.addEventListener("click", () => setOpen(!this.panelOpen()));
+    show(this.panelOpen());
+    // On a touch screen the panel covers much of the graph, so a tap anywhere outside it closes
+    // it, as a menu would, and does nothing else: caught before it reaches the graph. A mouse
+    // leaves it open, as on Obsidian's own graph.
+    this.registerDomEvent(
+      this.contentEl,
+      "pointerdown",
+      (e: PointerEvent) => {
+        if (!this.panelOpen() || toolbar.contains(e.target as Node)) return;
+        if (e.pointerType === "mouse" && !Platform.isMobile) return;
+        e.stopPropagation();
+        e.preventDefault();
+        setOpen(false);
+      },
+      { capture: true },
+    );
+  }
+
+  private panelOpen(): boolean {
+    return this.plugin.panel.open[this.kind];
+  }
+
+  /**
+   * Keeps the toolbar (and the panel in it) clear of what Obsidian draws over the bottom of the
+   * pane: the status bar on desktop, and the navigation bar and toolbar on mobile. How far up
+   * they reach beside the toolbar goes into `--dandelion-covered`, which its height allows for.
+   */
+  private fitToolbar(): void {
+    const toolbar = this.toolbar;
+    if (!toolbar) return;
+    const pane = this.contentEl.getBoundingClientRect();
+    const box = toolbar.getBoundingClientRect();
+    let covered = 0;
+    for (const bar of Array.from(
+      this.contentEl.ownerDocument.querySelectorAll<HTMLElement>(
+        ".status-bar, .mobile-navbar, .mobile-toolbar",
+      ),
+    )) {
+      const r = bar.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0)) continue;
+      // Only one beside the toolbar, over the bottom of the pane.
+      if (r.right <= box.left || r.left >= box.right) continue;
+      if (r.top >= pane.bottom || r.bottom < pane.bottom) continue;
+      covered = Math.max(covered, pane.bottom - r.top);
+    }
+    toolbar.style.setProperty("--dandelion-covered", `${Math.round(covered)}px`);
+  }
 
   /**
    * The search button, and the field it opens under the toolbar's buttons: the graph shows only
@@ -114,15 +196,13 @@ export abstract class GraphView extends ItemView implements HoverParent {
   private addSearch(toolbar: HTMLElement, row: HTMLElement): void {
     const button = row.createEl("button", { cls: "clickable-icon dandelion-search-toggle" });
     drawIcon(button, "search");
-    button.setAttribute("aria-label", "Search files");
+    button.setAttribute("aria-label", "Search");
+    this.searchButton = button;
     const field = toolbar.createDiv({ cls: "dandelion-search" });
     const search = new SearchComponent(field);
     this.search = search;
     search.setPlaceholder("Search files...").setValue(this.query());
-    search.inputEl.setAttribute(
-      "aria-label",
-      "Show only the notes that match this search, using Obsidian's search syntax: for example tag:#project, path:Projects or -file:Draft. The note you have open is always shown.",
-    );
+    search.inputEl.setAttribute("aria-label", "Show only notes that match");
     const apply = debounce(
       (query: string) => {
         this.plugin.settings[this.kind].search = query;
@@ -159,11 +239,17 @@ export abstract class GraphView extends ItemView implements HoverParent {
     this.showSearch();
   }
 
-  /** Shows the search field and button as they are now. */
+  /**
+   * Shows the search field and button as they are now: neither while the graph has no search
+   * button (`searchButton`), which also shuts the field.
+   */
   private showSearch(): void {
     const toolbar = this.toolbar;
-    const button = toolbar?.querySelector(".dandelion-search-toggle");
+    const button = this.searchButton;
     if (!toolbar || !button || !this.search) return;
+    const enabled = this.plugin.settings[this.kind].searchButton;
+    button.hidden = !enabled;
+    if (!enabled) this.searchOpen = false;
     const typed = this.search.getValue().trim() !== "";
     toolbar.toggleClass("is-searching", this.searchOpen);
     button.toggleClass("is-active", this.searchOpen || typed);
@@ -171,19 +257,23 @@ export abstract class GraphView extends ItemView implements HoverParent {
   }
 
   /**
-   * The settings changed, through `origin` (the settings tab, or a panel), or the view would
-   * otherwise redraw with them anyway (see `saveSettings`). The search field shows the search as
-   * it is now, unless it was typed here.
+   * The settings changed, through `origin` (the settings tab, a panel, or this view's search), or
+   * the view would otherwise redraw with them anyway (see `saveSettings`). The search button and
+   * field, and the open panel, show them as they are now, unless they changed them.
    */
   settingsChanged(origin: object | undefined): void {
-    if (origin === this || !this.search) return;
-    if (this.search.getValue().trim() !== this.query()) {
-      this.search.setValue(this.query());
-      this.showSearch();
+    if (this.panel && origin !== this.panel && origin !== this && this.panelOpen()) {
+      this.panel.render();
     }
+    if (!this.search) return;
+    if (origin !== this && this.search.getValue().trim() !== this.query()) {
+      this.search.setValue(this.query());
+    }
+    this.showSearch();
   }
 
   protected override async onClose(): Promise<void> {
+    this.panel?.destroy();
     this.generation++;
     this.sizeWatch?.disconnect();
     this.sizeWatch = null;
@@ -196,6 +286,7 @@ export abstract class GraphView extends ItemView implements HoverParent {
   }
 
   private onSize() {
+    this.fitToolbar();
     const [w, h] = this.size();
     if (!(w > 0 && h > 0)) return;
     if (this.waiting) {
@@ -384,62 +475,6 @@ export class LocalGraphView extends GraphView {
 
 export class GlobalGraphView extends GraphView {
   readonly kind = "globalGraph";
-  private panel: GraphPanel | null = null;
-
-  // A gear that opens the settings panel under the buttons, as on Obsidian's own graph.
-  protected override addToolbarButtons(toolbar: HTMLElement, row: HTMLElement): void {
-    const gear = row.createEl("button", { cls: "clickable-icon dandelion-panel-toggle" });
-    drawIcon(gear, "settings");
-    gear.setAttribute("aria-label", "Graph settings");
-    const panel = new GraphPanel(
-      this.plugin,
-      this.kind,
-      toolbar.createDiv({ cls: "dandelion-panel" }),
-    );
-    this.panel = panel;
-    const show = (open: boolean) => {
-      toolbar.toggleClass("is-open", open);
-      gear.toggleClass("is-active", open);
-      gear.setAttribute("aria-pressed", open ? "true" : "false");
-      // Drawn when opened, from the settings as they are then.
-      if (open) panel.render();
-    };
-    const setOpen = (open: boolean) => {
-      this.plugin.panel.open = open;
-      this.plugin.savePanel();
-      show(open);
-    };
-    gear.addEventListener("click", () => setOpen(!this.plugin.panel.open));
-    show(this.plugin.panel.open);
-    // On a touch screen the panel covers much of the graph, so a tap anywhere outside it closes
-    // it, as a menu would, and does nothing else: caught before it reaches the graph. A mouse
-    // leaves it open, as on Obsidian's own graph.
-    this.registerDomEvent(
-      this.contentEl,
-      "pointerdown",
-      (e: PointerEvent) => {
-        if (!this.plugin.panel.open || toolbar.contains(e.target as Node)) return;
-        if (e.pointerType === "mouse" && !Platform.isMobile) return;
-        e.stopPropagation();
-        e.preventDefault();
-        setOpen(false);
-      },
-      { capture: true },
-    );
-  }
-
-  override settingsChanged(origin: object | undefined): void {
-    super.settingsChanged(origin);
-    // Not for the search typed here, which the panel doesn't show.
-    if (this.panel && origin !== this.panel && origin !== this && this.plugin.panel.open) {
-      this.panel.render();
-    }
-  }
-
-  protected override async onClose(): Promise<void> {
-    this.panel?.destroy();
-    await super.onClose();
-  }
 
   getViewType(): string {
     return GLOBAL_VIEW;

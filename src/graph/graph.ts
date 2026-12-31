@@ -1,11 +1,9 @@
 // @ts-nocheck
-// The graph itself, ported from quartz-graph-view's `graph.inline.ts`. The physics, lens, scene and
-// renderer are the same; what Quartz's page script did (fetching the content index, reading the
-// URL, localStorage, navigation, the global graph pop-up) is now done by the host (see host.ts),
+// The graph itself: the physics, lens, scene and renderer, run in an element. Everything outside
+// the graph (reading the vault, saved state, opening notes) is done by the host (see host.ts),
 // which hands `renderGraph` everything it needs and is called back to open notes and so on.
 //
-// The code keeps the original's plain-JavaScript style, so changes made to graph-view can be
-// carried over by diffing the two.
+// The code is plain JavaScript, typed from outside by host.ts.
 import { forceCollide, forceLink, forceManyBody, forceSimulation } from "d3-force";
 import { quadtree } from "d3-quadtree";
 import { parseRgb } from "./color";
@@ -1236,6 +1234,9 @@ export async function renderGraph(graph, host, director = null) {
   var pinned = null;
   // The hovered node and its direct neighbours, from applyHover; empty when nothing is hovered.
   var activeIds = new Set();
+  // The neighbourhood the physics simulates apart from the rest (see syncPhysics): the dragged
+  // node's, or else the hovered one's; empty when neither.
+  var physicsIds = new Set();
   // Where the mouse last was over the canvas, in canvas pixels; null once it leaves.
   var mousePoint = null;
   // The world point the hovered group is pulled towards: where the hovered node was when the
@@ -1299,18 +1300,22 @@ export async function renderGraph(graph, host, director = null) {
   // A run of the physics: from whatever last set it going (the graph loading, a hover beginning
   // or ending, a drag moving a node, nodes coming into play, the physics being woken) until it
   // is brought to a stop `stopAfter` ms in, or once its energy has fallen below `stopEnergy` of
-  // its peak. When it began (performance.now() time), the peak energy so far of the hovered
-  // neighbourhood [0] and of the rest [1], and when each fell below `stopEnergy` of it
-  // (Infinity: not yet).
+  // its peak. For the hovered (or dragged) neighbourhood [0] and the rest [1]: when its run
+  // began (performance.now() time), its peak energy so far, and when it fell below `stopEnergy`
+  // of that (Infinity: not yet).
   // During a hover or drag the physics is kept warmer than any later waking raises it to, so
-  // only syncPhysics (the hover or drag changing) or a drag moving its node starts a new run.
-  var runStart = performance.now();
+  // only syncPhysics (the hover or drag changing) starts a new run, or a drag moving its node,
+  // which starts one for its neighbourhood alone: the rest goes on settling.
+  var runStart = [performance.now(), performance.now()];
   var runPeak = [0, 0];
   var runLow = [Infinity, Infinity];
-  function restartRun() {
-    runStart = performance.now();
-    runPeak = [0, 0];
-    runLow = [Infinity, Infinity];
+  function restartRun(focusOnly) {
+    var now = performance.now();
+    for (var g = 0; g < (focusOnly ? 1 : 2); g++) {
+      runStart[g] = now;
+      runPeak[g] = 0;
+      runLow[g] = Infinity;
+    }
   }
 
   // How much of its motion group `g` (0: the hovered neighbourhood, 1: the rest) keeps at time
@@ -1319,7 +1324,7 @@ export async function renderGraph(graph, host, director = null) {
   // `runLow` is Infinity, so all of it).
   function runFactor(g, now) {
     var fade = Math.min(settleFade, stopAfter);
-    var timed = stopAfter > 0 ? settleFactor(now - runStart, stopAfter - fade, fade) : 1;
+    var timed = stopAfter > 0 ? settleFactor(now - runStart[g], stopAfter - fade, fade) : 1;
     return Math.min(timed, settleFactor(now - runLow[g], 0, settleFade));
   }
 
@@ -1327,7 +1332,7 @@ export async function renderGraph(graph, host, director = null) {
   function measureRun(now) {
     if (!(stopEnergy > 0)) return;
     var grouped = !!(physicsHovered() || dragged);
-    var ids = grouped ? activeIds : null;
+    var ids = grouped ? physicsIds : null;
     var energy = [0, 0];
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
@@ -1341,11 +1346,10 @@ export async function renderGraph(graph, host, director = null) {
   }
 
   // Pins the dragged node, or else the hovered one, and keeps the physics warm while either
-  // lasts: like Obsidian, a held node reheats it less than full strength. Either way the
-  // hovered group gathers around `focusPoint`. A hover simulates that group apart from the
-  // rest; a drag keeps every force acting across the whole graph, so links stay springs and
-  // pull the rest of the graph along after the group. Call after changing `dragged`,
-  // `hoveredNodeId` or `focusPoint`.
+  // lasts: like Obsidian, a held node reheats it less than full strength. Either way its
+  // neighbourhood gathers around `focusPoint`, simulated apart from the rest of the graph, which
+  // settles on its own and isn't dragged along. Call after changing `dragged`, `hoveredNodeId`
+  // or `focusPoint`.
   function syncPhysics() {
     var hovered = physicsHovered();
     if (hovered !== syncedHover) revealedInHover.clear();
@@ -1360,7 +1364,16 @@ export async function renderGraph(graph, host, director = null) {
       pin.fy = pin.y;
     }
     pinned = pin;
-    simulation.isolate(hovered || dragged ? activeIds : new Set(), !dragged);
+    // A dragged node that isn't highlighted (without `focusNodes`) brings its neighbours along
+    // all the same.
+    physicsIds = dragged
+      ? hovered && hovered.sim === dragged
+        ? activeIds
+        : neighbourhood(dragged.id)
+      : hovered
+        ? activeIds
+        : new Set();
+    simulation.isolate(physicsIds);
     simulation.focusCentre(hovered || dragged ? focusPoint : null);
     simulation.alphaTarget(dragged ? 0.3 : hovered ? 0.18 : 0);
     restartRun();
@@ -1368,11 +1381,23 @@ export async function renderGraph(graph, host, director = null) {
     simWindowStale = true;
   }
 
+  // Node `id` and the nodes linked to it in play, as applyHover finds them, without changing
+  // what is highlighted.
+  function neighbourhood(id) {
+    var ids = new Set([id]);
+    for (var i = 0; i < renderLinks.length; i++) {
+      var l = renderLinks[i];
+      if (l.source.sim.id === id) ids.add(l.target.sim.id);
+      else if (l.target.sim.id === id) ids.add(l.source.sim.id);
+    }
+    return ids;
+  }
+
   function updateHoverInfo(newHoveredId) {
     if (newHoveredId === hoveredNodeId) return;
     hoveredNodeId = newHoveredId;
     // The hovered node and its direct neighbours, simulated only against each other (and the
-    // rest only against the rest) unless a node is being dragged.
+    // rest only against the rest).
     activeIds = applyHover(renderNodes, renderLinks, newHoveredId);
     // The hovered group gathers around the hovered node, wherever the mouse goes after.
     var hovered = hoveredNode();
@@ -2705,7 +2730,7 @@ export async function renderGraph(graph, host, director = null) {
     var still = new Set();
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
-      if (n === dragged || n.id === followId || activeIds.has(n.id) || settling.has(n.id)) {
+      if (n === dragged || n.id === followId || physicsIds.has(n.id) || settling.has(n.id)) {
         continue;
       }
       if (Math.abs(n.x - c[0]) > hx || Math.abs(n.y - c[1]) > hy) still.add(n.id);
@@ -2796,7 +2821,7 @@ export async function renderGraph(graph, host, director = null) {
       var moved = Math.hypot(w[0] - dragged.x, w[1] - dragged.y);
       if (moved > DRAG_WAKE_PIXELS / Math.max(fit.k, 1e-9)) {
         // Warm already, so warm() alone wouldn't start a new run.
-        restartRun();
+        restartRun(true);
         warm(0.3);
       }
       dragged.fx = dragged.x = w[0];
@@ -2811,8 +2836,7 @@ export async function renderGraph(graph, host, director = null) {
     var restRun = runFactor(1, lastTime);
     if (physicsHovered() || dragged) {
       var focusMotion = runFactor(0, lastTime);
-      // A drag moves the whole graph as one, on the hovered group's schedule.
-      var restMotion = dragged ? focusMotion : restRun;
+      var restMotion = restRun;
       simulation.settle(focusMotion, restMotion);
       // Settled, but still stepped while a revealed node is out of view, so it is brought in.
       var tolerance = KEEP_TOLERANCE / Math.max(fit.k, 1e-9);

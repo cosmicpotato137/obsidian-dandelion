@@ -5,9 +5,9 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TFile } from "obsidian";
 // The stand-in's record of the controls the classic tab made (typed here, as tsc sees the real API).
-import { madeControls as made } from "./__mocks__/obsidian";
+import { madeControls as made, notices, openModals } from "./__mocks__/obsidian";
 import type { SettingDefinitionItem } from "obsidian";
-import DandelionPlugin from "../src/main";
+import DandelionPlugin, { loadPanelState } from "../src/main";
 import { getPath } from "../src/settings";
 import { DandelionSettingTab } from "../src/settingsTab";
 import { GLOBAL_VIEW, LOCAL_VIEW, type GraphView } from "../src/view";
@@ -205,6 +205,7 @@ describe("the plugin", () => {
     const { env, plugin } = await loaded();
     expect(Object.keys(env.app.registered.views).sort()).toEqual([GLOBAL_VIEW, LOCAL_VIEW].sort());
     expect(env.app.registered.commands.map((c) => c.id).sort()).toEqual([
+      "export-import-settings",
       "open-global-graph",
       "open-local-graph",
       "toggle-tags",
@@ -214,6 +215,7 @@ describe("the plugin", () => {
       "dandelion",
       "dandelion",
       "tags",
+      "clipboard-copy",
     ]);
     expect(env.app.registered.tabs).toHaveLength(1);
     expect(plugin.current).toBe("a.md");
@@ -318,22 +320,25 @@ function drawnIds(view: GraphView): string[] {
   return Object.keys(handle.positions()).sort();
 }
 
-describe("the toolbar and the global graph's settings panel", () => {
+describe("the toolbar and the graphs' settings panels", () => {
   it("keeps the graph's buttons in one pane, that outlasts a redraw", async () => {
     const { env } = await loaded();
     await command(env, "open-local-graph");
     await wait(100);
     const view = env.leaves[0]!.view!;
     const toolbar = view.contentEl.querySelector(".dandelion-toolbar")!;
+    // The local graph has no search button unless asked for.
     const icons = () =>
-      [...toolbar.querySelectorAll<HTMLElement>("button")].map((b) => b.dataset["icon"]);
-    expect(icons()).toEqual(["tag", "maximize-2", "search"]);
+      [...toolbar.querySelectorAll<HTMLButtonElement>("button")]
+        .filter((b) => !b.hidden)
+        .map((b) => b.dataset["icon"]);
+    expect(icons()).toEqual(["tag", "maximize-2", "settings"]);
     // Obsidian styles its own graph's settings panel as `.graph-controls`: not used here.
     expect(view.contentEl.querySelector(".graph-controls")).toBeNull();
     env.setActive("c.md");
     await wait(100);
     expect(view.contentEl.querySelector(".dandelion-toolbar")).toBe(toolbar);
-    expect(icons()).toEqual(["tag", "maximize-2", "search"]);
+    expect(icons()).toEqual(["tag", "maximize-2", "settings"]);
   });
 
   it("opens the panel from the gear: Filters first and open, every option, remembered", async () => {
@@ -345,13 +350,15 @@ describe("the toolbar and the global graph's settings panel", () => {
     expect(toolbar.classList.contains("is-open")).toBe(false);
     toolbar.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
     expect(toolbar.classList.contains("is-open")).toBe(true);
-    expect(env.local.get("dandelion-panel")).toEqual({ open: true, folded: {} });
+    expect(env.local.get("dandelion-panel")).toEqual({
+      open: { localGraph: false, globalGraph: true },
+      folded: {},
+    });
     const sections = [...toolbar.querySelectorAll<HTMLElement>(".dandelion-panel-section")];
     expect(sections.map((s) => s.querySelector(".dandelion-panel-heading")!.textContent)).toEqual([
       "Filters",
       "Content",
       "Navigation",
-      "Highlighting",
       "Appearance",
       "Organic",
       "Lens",
@@ -365,12 +372,14 @@ describe("the toolbar and the global graph's settings panel", () => {
       true,
       true,
       true,
-      true,
     ]);
     // Unfolding one is remembered.
-    sections[6]!.querySelector<HTMLElement>(".dandelion-panel-header")!.click();
-    expect(sections[6]!.classList.contains("is-folded")).toBe(false);
-    expect(env.local.get("dandelion-panel")).toEqual({ open: true, folded: { lens: false } });
+    sections[5]!.querySelector<HTMLElement>(".dandelion-panel-header")!.click();
+    expect(sections[5]!.classList.contains("is-folded")).toBe(false);
+    expect(env.local.get("dandelion-panel")).toEqual({
+      open: { localGraph: false, globalGraph: true },
+      folded: { lens: false },
+    });
     // A setting row for each option.
     const names = [...toolbar.querySelectorAll(".setting-item-name")].map((n) =>
       n.firstChild?.textContent?.trim(),
@@ -391,7 +400,7 @@ describe("the toolbar and the global graph's settings panel", () => {
       toolbar.querySelector(".dandelion-panel input[type=search], .dandelion-panel-search"),
     ).toBeNull();
     // The lens is still out of the way: the graph is redrawn under the pane, which stays.
-    expect(plugin.panel.open).toBe(true);
+    expect(plugin.panel.open.globalGraph).toBe(true);
   });
 
   it("closes the panel on a tap outside it on a touch screen, and keeps the tap from the graph", async () => {
@@ -419,8 +428,11 @@ describe("the toolbar and the global graph's settings panel", () => {
     // A tap on the graph closes it, remembered, and does nothing else.
     press(canvas, "touch");
     expect(toolbar.classList.contains("is-open")).toBe(false);
-    expect(plugin.panel.open).toBe(false);
-    expect(env.local.get("dandelion-panel")).toEqual({ open: false, folded: {} });
+    expect(plugin.panel.open.globalGraph).toBe(false);
+    expect(env.local.get("dandelion-panel")).toEqual({
+      open: { localGraph: false, globalGraph: false },
+      folded: {},
+    });
     expect(reached).toBe(1);
     // Closed, taps reach the graph.
     press(canvas, "touch");
@@ -513,11 +525,105 @@ describe("the toolbar and the global graph's settings panel", () => {
     await plugin.resetGraphSettings("globalGraph");
     expect(search.inputEl.value).toBe("");
     expect(button.classList.contains("is-active")).toBe(false);
-    // The local graph has a search of its own.
+    // The local graph has a search of its own, whose button is off until asked for.
     await command(env, "open-local-graph");
     await wait(100);
     const local = env.leaves.find((l) => l.view?.getViewType() === LOCAL_VIEW)!.view!;
-    expect(local.contentEl.querySelector(".dandelion-search-toggle")).toBeTruthy();
+    const localButton = local.contentEl.querySelector<HTMLButtonElement>(
+      ".dandelion-search-toggle",
+    )!;
+    expect(localButton.hidden).toBe(true);
+    expect(declared(localButton, "display")).toContain("none");
+    plugin.settings.localGraph.searchButton = true;
+    await plugin.saveSettings();
+    expect(localButton.hidden).toBe(false);
+    // Turned off, the button goes, its field shuts, and the graph isn't searched.
+    plugin.settings.globalGraph.search = "file:a.md";
+    button.click();
+    expect(toolbar.classList.contains("is-searching")).toBe(true);
+    plugin.settings.globalGraph.searchButton = false;
+    await plugin.saveSettings();
+    expect(button.hidden).toBe(true);
+    expect(toolbar.classList.contains("is-searching")).toBe(false);
+    await wait(400);
+    expect(drawnIds(view)).toContain("c.md");
+  });
+
+  it("gives the local graph a gear and a panel of its own, for its own settings", async () => {
+    const { env, plugin } = await loaded();
+    await command(env, "open-local-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    const toolbar = view.contentEl.querySelector<HTMLElement>(".dandelion-toolbar")!;
+    const gear = toolbar.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!;
+    expect(gear.getAttribute("aria-label")).toBe("Local graph settings");
+    made.length = 0;
+    gear.click();
+    expect(toolbar.classList.contains("is-open")).toBe(true);
+    expect(env.local.get("dandelion-panel")).toEqual({
+      open: { localGraph: true, globalGraph: false },
+      folded: {},
+    });
+    const toggle = made.find((c) => c.name === "Highlight on click")!.control;
+    (toggle.changed as (v: boolean) => void)(true);
+    expect(plugin.settings.localGraph.focusNodes).toBe(true);
+    expect(plugin.settings.globalGraph.focusNodes).toBe(true);
+    (toggle.changed as (v: boolean) => void)(false);
+    expect(plugin.settings.localGraph.focusNodes).toBe(false);
+    expect(plugin.settings.globalGraph.focusNodes).toBe(true);
+    // The global graph's panel stays shut.
+    await command(env, "open-global-graph");
+    await wait(100);
+    const global = env.leaves.find((l) => l.view?.getViewType() === GLOBAL_VIEW)!.view!;
+    expect(
+      global.contentEl.querySelector(".dandelion-toolbar")!.classList.contains("is-open"),
+    ).toBe(false);
+  });
+
+  it("keeps the toolbar clear of the status bar over the bottom of the pane", async () => {
+    const { env } = await loaded();
+    const rect = (left: number, top: number, right: number, bottom: number) => () =>
+      ({ left, top, right, bottom, width: right - left, height: bottom - top }) as DOMRect;
+    // Obsidian's status bar, over the bottom right of the window; and one hidden away.
+    const status = document.body.createDiv({ cls: "status-bar" });
+    status.getBoundingClientRect = rect(600, 574, 1000, 600);
+    const navbar = document.body.createDiv({ cls: "mobile-navbar" });
+    navbar.getBoundingClientRect = rect(0, 0, 0, 0);
+    try {
+      await command(env, "open-global-graph");
+      await wait(100);
+      const view = env.leaves[0]!.view!;
+      view.contentEl.getBoundingClientRect = rect(200, 40, 1000, 600);
+      const toolbar = view.contentEl.querySelector<HTMLElement>(".dandelion-toolbar")!;
+      toolbar.getBoundingClientRect = rect(752, 48, 992, 300);
+      toolbar.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
+      expect(toolbar.style.getPropertyValue("--dandelion-covered")).toBe("26px");
+      expect(declared(toolbar, "max-height")).toEqual([
+        "calc(100% - 2 * var(--size-4-2) - var(--dandelion-covered, 0px))",
+      ]);
+      // Away from the toolbar, it covers nothing it holds.
+      status.getBoundingClientRect = rect(200, 574, 700, 600);
+      env.fire("resize");
+      expect(toolbar.style.getPropertyValue("--dandelion-covered")).toBe("0px");
+    } finally {
+      status.remove();
+      navbar.remove();
+    }
+  });
+
+  it("remembers which panels are open, reading what older versions saved", () => {
+    expect(loadPanelState({ open: true, folded: { lens: false } })).toEqual({
+      open: { localGraph: false, globalGraph: true },
+      folded: { lens: false },
+    });
+    expect(loadPanelState({ open: { localGraph: true }, folded: { x: "no" } })).toEqual({
+      open: { localGraph: true, globalGraph: false },
+      folded: {},
+    });
+    expect(loadPanelState(null)).toEqual({
+      open: { localGraph: false, globalGraph: false },
+      folded: {},
+    });
   });
 
   it("shows attachments and notes that don't exist yet when asked to, and opens them", async () => {
@@ -547,6 +653,58 @@ describe("the toolbar and the global graph's settings panel", () => {
   });
 });
 
+describe("the export and import window", () => {
+  it("opens from the command with every setting, and imports pasted settings", async () => {
+    const { env, plugin } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
+    let told = 0;
+    plugin.settingTab!.settingsChanged = () => told++;
+    await command(env, "export-import-settings");
+    const modal = openModals.at(-1)!;
+    const text = modal.contentEl.querySelector<HTMLTextAreaElement>(".dandelion-transfer-text")!;
+    expect(JSON.parse(text.value)).toEqual(JSON.parse(JSON.stringify(plugin.settings)));
+    const buttons = [...modal.contentEl.querySelectorAll<HTMLButtonElement>("button")];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Copy", "Import"]);
+    const importButton = buttons[1]!;
+    // Text that isn't settings is refused, and says why; nothing changes.
+    text.value = "not json";
+    importButton.click();
+    expect(modal.contentEl.querySelector(".dandelion-transfer-error")!.textContent).toMatch(
+      /^Not valid JSON/,
+    );
+    expect(openModals).toContain(modal);
+    // Settings replace the current ones, are saved, and every graph and the tab hear of it.
+    const pasted = JSON.parse(JSON.stringify(plugin.settings)) as typeof plugin.settings;
+    pasted.globalGraph.display.lensMagnification = 9;
+    pasted.localGraph.depth = "far" as unknown as number;
+    text.value = JSON.stringify(pasted);
+    importButton.click();
+    await wait(20);
+    expect(plugin.settings.globalGraph.display.lensMagnification).toBe(9);
+    expect(plugin.settings.localGraph.depth).toBe(1);
+    const saved = (
+      plugin as unknown as { stored: { globalGraph: { display: { lensMagnification: number } } } }
+    ).stored;
+    expect(saved.globalGraph.display.lensMagnification).toBe(9);
+    expect(told).toBe(1);
+    expect(notices.at(-1)).toBe("Dandelion: settings imported, except localGraph.depth.");
+    expect(openModals).not.toContain(modal);
+  });
+
+  it("opens from the settings tab", async () => {
+    const { env } = await loaded();
+    const tab = env.app.registered.tabs[0] as DandelionSettingTab;
+    type Item = { heading?: string; items?: { name?: string; action?: () => void }[] };
+    const groups = tab.getSettingDefinitions() as unknown as Item[];
+    const group = groups.find((g) => g.heading === "Export and import")!;
+    const before = openModals.length;
+    group.items![0]!.action!();
+    expect(openModals).toHaveLength(before + 1);
+    openModals.at(-1)!.close();
+  });
+});
+
 describe("the settings tab", () => {
   function controls(items: SettingDefinitionItem[], out: { key: string; type: string }[] = []) {
     for (const item of items) {
@@ -572,7 +730,6 @@ describe("the settings tab", () => {
       "page:Filters",
       "page:Content",
       "page:Navigation",
-      "page:Highlighting",
       "page:Appearance",
       "page:Organic",
       "page:Lens",

@@ -55,6 +55,11 @@ describe("filterVault", () => {
     expect(tagged.data.get("a.md")!.links).toEqual([]);
   });
 
+  it("searches only while the graph has its search button", async () => {
+    const { data } = await filter({ search: "bananas", searchButton: false });
+    expect([...data.keys()]).toEqual(["a.md", "b.md", "c.md"]);
+  });
+
   it("adds attachments and notes that don't exist yet as nodes of their own", async () => {
     const { data, kinds } = await filter({ showAttachments: true, hideUnresolved: false });
     expect(data.get("a.md")!.links).toEqual(["b.md", "pic.png"]);

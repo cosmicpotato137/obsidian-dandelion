@@ -121,7 +121,20 @@ export class DandelionSettingTab extends PluginSettingTab {
       desc: page.desc,
       items: this.pageItems(page.kind),
     }));
-    return [{ type: "group", heading: "Graphs", items: pages }];
+    return [
+      { type: "group", heading: "Graphs", items: pages },
+      {
+        type: "group",
+        heading: "Export and import",
+        items: [
+          {
+            name: "Export or import settings",
+            desc: "Copy every setting as JSON, or paste settings in to replace them",
+            action: () => this.plugin.openTransfer(),
+          },
+        ],
+      },
+    ];
   }
 
   /** The graph settings a control key (`globalGraph.display.lensMode`) is in, and its key there. */
@@ -145,7 +158,7 @@ export class DandelionSettingTab extends PluginSettingTab {
     await this.plugin.saveSettings(this);
   }
 
-  /** The settings changed somewhere else (the global graph's panel): show them as they are now. */
+  /** The settings changed somewhere else (a graph's panel): show them as they are now. */
   settingsChanged(): void {
     if (typeof this.update === "function") this.update();
     this.redraw();
