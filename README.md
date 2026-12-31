@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/dandelion.svg" alt="Dandelion" width="120">
+</p>
+
 # Dandelion
 
 An organic graph view for Obsidian.
