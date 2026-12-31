@@ -396,6 +396,27 @@ describe("renderGraph", () => {
     teardown();
   });
 
+  it("shows a highlighted neighbourhood's labels with the mouse off the canvas", async () => {
+    let handle: GraphHandle | null = null;
+    const teardown = await renderGraph(container, host({ attach: (x) => (handle = x) }));
+    // The mouse never comes over the graph: only b's neighbourhood (b, a, Home and its external
+    // link) is labelled.
+    handle!.focus("b.md");
+    await wait(800);
+    const lit = lastLabels();
+    expect(lit).toHaveLength(4);
+    for (const l of lit) expect(l.alpha).toBeGreaterThan(0.5);
+    // Walking the trail from the buttons shows where it has gone.
+    handle!.focus("c.md");
+    container.querySelector<HTMLButtonElement>(".graph-back")!.click();
+    await wait(800);
+    expect(handle!.hovered()).toBe("b.md");
+    const back = lastLabels();
+    expect(back).toHaveLength(4);
+    for (const l of back) expect(l.alpha).toBeGreaterThan(0.5);
+    teardown();
+  });
+
   it("goes back and forward through the nodes highlighted, as a browser through its pages", async () => {
     let handle: GraphHandle | null = null;
     const trail = { ids: [] as string[], at: -1 };

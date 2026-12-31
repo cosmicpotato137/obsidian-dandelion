@@ -536,6 +536,32 @@ describe("buildScene", () => {
     expect(buildScene(input).labels.count).toBe(2);
   });
 
+  it("can keep a highlighted neighbourhood's labels while the rest are hidden", () => {
+    const input = setup();
+    input.labelOpacity = 0;
+    input.highlightLabelOpacity = 1;
+    // Nothing highlighted: nothing to show.
+    expect(buildScene(input).labels.count).toBe(0);
+    // a is hovered, so a and b are highlighted: their labels at full strength, c's hidden.
+    applyHover(input.nodes, input.links, "a");
+    input.hoveredId = "a";
+    const lit = buildScene(input);
+    expect(lit.labels.count).toBe(2);
+    for (let i = 0; i < lit.labels.count; i++)
+      expect(lit.labels.data[i * LABEL_STRIDE + 8]).toBe(1);
+    // Halfway through the highlight fading out: halfway between the two opacities, and halfway
+    // from the highlighted look to the plain one (hidden behind the hover).
+    input.nodes[0]!.highlight = 0.5;
+    input.nodes[1]!.highlight = 0.5;
+    input.nodes[2]!.highlight = 0;
+    const fading = buildScene(input);
+    expect(fading.labels.count).toBe(2);
+    expect(fading.labels.data[8]).toBeCloseTo(0.25);
+    // Defaults to the label opacity.
+    delete input.highlightLabelOpacity;
+    expect(buildScene(input).labels.count).toBe(0);
+  });
+
   it("draws a pinned label whatever the label opacity, hover and lens say", () => {
     const input = setup();
     const a = input.nodes[0]!;

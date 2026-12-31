@@ -3,13 +3,13 @@
 // opening both views, following the open note, the tag toggle, and the settings tab.
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { Platform, TFile } from "obsidian";
+import { Platform, Setting, TFile } from "obsidian";
 // The stand-in's record of the controls the classic tab made (typed here, as tsc sees the real API).
 import { madeControls as made, notices, openModals } from "./__mocks__/obsidian";
 import type { SettingDefinitionItem } from "obsidian";
 import DandelionPlugin, { loadPanelState } from "../src/main";
 import { getPath } from "../src/settings";
-import { DandelionSettingTab } from "../src/settingsTab";
+import { COFFEE_URL, DandelionSettingTab } from "../src/settingsTab";
 import { GLOBAL_VIEW, LOCAL_VIEW, type GraphView } from "../src/view";
 import { makeGl, type GlMock } from "./glmock";
 
@@ -955,5 +955,27 @@ describe("the settings tab", () => {
     await (toggle.control.changed as (v: boolean) => Promise<void>)(true);
     expect(plugin.settings.localGraph.homeButton).toBe(true);
     expect(made.filter((c) => c.name === "Home note")).toHaveLength(3);
+  });
+
+  it("ends with a Buy me a coffee button, drawn either way", async () => {
+    const { plugin } = await loaded();
+    const tab = new DandelionSettingTab(plugin.app, plugin);
+    type Item = { name?: string; items?: Item[]; render?: (s: Setting) => void };
+    const last = (tab.getSettingDefinitions() as unknown as Item[]).at(-1)!;
+    const row = last.items![0]!;
+    expect(row.name).toBe("Support Dandelion");
+    const setting = new Setting(document.createElement("div"));
+    row.render!(setting);
+    const link = setting.controlEl.querySelector<HTMLAnchorElement>("a.dandelion-coffee")!;
+    expect(link.href).toBe(COFFEE_URL);
+    expect(link.textContent).toBe("Buy me a coffee");
+    expect(link.querySelector<HTMLElement>(".dandelion-coffee-icon")!.dataset["icon"]).toBe(
+      "coffee",
+    );
+    // Before 1.13: the last thing on the classic tab.
+    tab.display();
+    const links = tab.containerEl.querySelectorAll("a.dandelion-coffee");
+    expect(links).toHaveLength(1);
+    expect(tab.containerEl.lastElementChild!.contains(links[0]!)).toBe(true);
   });
 });

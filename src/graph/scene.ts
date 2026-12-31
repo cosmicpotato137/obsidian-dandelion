@@ -540,6 +540,11 @@ export interface SceneInput {
   /** Multiplies the opacity of every label, the hovered ones too: 0 draws none. Defaults to 1. */
   labelOpacity?: number;
   /**
+   * Takes over from `labelOpacity` as far as a node is highlighted, so a highlighted
+   * neighbourhood's labels can be shown while the rest are hidden. Defaults to `labelOpacity`.
+   */
+  highlightLabelOpacity?: number;
+  /**
    * How far the graph is drawn as hovered, 0 to 1: how much the rest of it is dimmed and its
    * labels hidden. Fading it in and out softens a hover starting and ending, while each element's
    * own `highlight` fades it into and out of the hovered neighbourhood. Defaults to 1 while
@@ -738,13 +743,22 @@ export function buildScene(input: SceneInput, scene: Scene = createScene()): Sce
   // No label is where it was until it is drawn again.
   for (const n of nodes) if (n.labelBox) n.labelBox.alpha = 0;
   const labelOpacity = clamp(input.labelOpacity ?? 1, 0, 1);
-  if (labelOpacity <= HIDDEN && !nodes.some((n) => (n.labelPin ?? 0) > HIDDEN)) return scene;
+  const litOpacity = clamp(input.highlightLabelOpacity ?? labelOpacity, 0, 1);
+  if (
+    labelOpacity <= HIDDEN &&
+    !nodes.some(
+      (n) => (n.labelPin ?? 0) > HIDDEN || (litOpacity > HIDDEN && highlightOf(n) > HIDDEN),
+    )
+  ) {
+    return scene;
+  }
 
   const plain = input.plainLabels === true;
+  const opacity = { plain: labelOpacity, lit: litOpacity };
   for (const n of nodes) {
-    if (n !== hovered) pushNodeLabel(scene, n, opts, hover, labelOpacity, input.bounds, plain);
+    if (n !== hovered) pushNodeLabel(scene, n, opts, hover, opacity, input.bounds, plain);
   }
-  if (hovered) pushNodeLabel(scene, hovered, opts, hover, labelOpacity, input.bounds, plain);
+  if (hovered) pushNodeLabel(scene, hovered, opts, hover, opacity, input.bounds, plain);
 
   return scene;
 }
@@ -778,7 +792,7 @@ function hasImage(n: RenderNode): boolean {
  * in a hovered neighbourhood. Plain, it fades in as the lens makes its node bigger and out as the
  * lens hides it, and out altogether as far as the graph is hovered (`hover`). Highlighted, it is
  * at least its plain size and fully shown, whatever the lens is doing; with `plain` (see
- * `SceneInput.plainLabels`), it keeps its plain look instead, only not faded out by the hover. Either way it is faded by `opacity`. A pinned label (`labelPin`) is shown
+ * `SceneInput.plainLabels`), it keeps its plain look instead, only not faded out by the hover. Either way it is faded by `opacity.plain`, or as far as it is highlighted, `opacity.lit`. A pinned label (`labelPin`) is shown
  * regardless, as far as it is pinned and its node is visible, unless its node is in the
  * background of a hover: it fades out as far as the graph is hovered and the node isn't
  * highlighted.
@@ -788,7 +802,7 @@ function pushNodeLabel(
   n: RenderNode,
   opts: SceneOptions,
   hover: number,
-  opacity: number,
+  opacity: { plain: number; lit: number },
   bounds: SceneInput["bounds"],
   plain = false,
 ) {
@@ -805,7 +819,8 @@ function pushNodeLabel(
     lit < 1 && plainFade > 0
       ? textAlpha(n.screen.scale, opts.textFadeThreshold) * n.screen.visibility * plainFade
       : 0;
-  const alpha = Math.max(opacity * lerp(plainAlpha, 1, lit), pin * n.screen.visibility);
+  const shown = lerp(opacity.plain, opacity.lit, highlightOf(n));
+  const alpha = Math.max(shown * lerp(plainAlpha, 1, lit), pin * n.screen.visibility);
   if (alpha <= HIDDEN) return;
   const grow = Math.max(lit, pin);
   const scale = grow > 0 ? lerp(plainScale, Math.max(plainScale, 1), grow) : plainScale;

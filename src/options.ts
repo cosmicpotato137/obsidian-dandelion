@@ -178,7 +178,7 @@ export const SECTIONS: Section[] = [
       {
         key: "homeButton",
         name: "Home button",
-        desc: "Show a button that goes to your home note",
+        desc: "Show a button that foregrounds your home note",
         type: "toggle",
       },
       {
@@ -198,7 +198,7 @@ export const SECTIONS: Section[] = [
       {
         key: "locateButton",
         name: "Locate button",
-        desc: "Show a button that goes to the open note",
+        desc: "Show a button that foregrounds the open note",
         type: "toggle",
       },
       {

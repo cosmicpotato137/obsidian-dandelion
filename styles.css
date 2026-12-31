@@ -336,3 +336,31 @@
   color: var(--text-error);
   font-size: var(--font-ui-small);
 }
+
+/* The "Buy me a coffee" button at the bottom of the settings tab: a link drawn as one of
+   Obsidian's accent buttons, so it takes the theme's accent colour and interface font. */
+.dandelion-coffee {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-4-1) var(--size-4-3);
+  border-radius: var(--button-radius);
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+  box-shadow: var(--input-shadow);
+}
+
+.dandelion-coffee:hover {
+  background-color: var(--interactive-accent-hover);
+  color: var(--text-on-accent);
+  text-decoration: none;
+}
+
+.dandelion-coffee-icon {
+  display: inline-flex;
+  --icon-size: var(--icon-s);
+}

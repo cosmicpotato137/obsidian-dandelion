@@ -634,7 +634,8 @@ export async function renderGraph(graph, host, director = null) {
   var keepFraction = focusKeepFraction(magnification, KEEP_SCALE);
   // Labels are drawn only while the mouse is over the canvas or a pointer is down on it, fading
   // over `lensTransition` ms. A screen that can't hover (touch only) has no mouse to wait for,
-  // so it keeps them.
+  // so it keeps them. A highlighted neighbourhood's labels are drawn regardless, so walking the
+  // back/forward trail from the buttons shows where it has gone.
   var canHover = !(win.matchMedia && win.matchMedia("(hover: none)").matches);
   var mouseOver = false;
   var labelsShown = 0;
@@ -1895,6 +1896,7 @@ export async function renderGraph(graph, host, director = null) {
     palette: palette,
     bounds: { width: width, height: height, padding: 4 },
     labelOpacity: 0,
+    highlightLabelOpacity: 1,
     hoverAmount: 0,
     // On the scroll lens (touch screens), a highlighted neighbourhood's labels come and go
     // with the lens as every label does with nothing highlighted, rather than crowding the

@@ -7,6 +7,7 @@ import {
   Notice,
   PluginSettingTab,
   Setting,
+  setIcon,
   type App,
   type SettingDefinition,
   type SettingDefinitionItem,
@@ -16,6 +17,31 @@ import type { GraphConfig } from "./graph/config";
 import type DandelionPlugin from "./main";
 import { SECTIONS, optionValue, setOptionValue, type Option } from "./options";
 import type { GraphKind } from "./settings";
+
+/** Where the "Buy me a coffee" button at the bottom of the tab goes. */
+export const COFFEE_URL = "https://www.buymeacoffee.com/macintyre.sunde";
+
+/**
+ * The "Buy me a coffee" button: a plain link drawn like one of Obsidian's accent buttons, in the
+ * theme's colours, rather than Buy Me a Coffee's own script (plugins don't load remote code).
+ */
+function coffeeButton(el: HTMLElement): HTMLAnchorElement {
+  const doc = el.ownerDocument;
+  const link = doc.createElement("a");
+  link.className = "dandelion-coffee";
+  link.href = COFFEE_URL;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", "Buy me a coffee");
+  const icon = doc.createElement("span");
+  icon.className = "dandelion-coffee-icon";
+  setIcon(icon, "coffee");
+  const text = doc.createElement("span");
+  text.textContent = "Buy me a coffee";
+  link.append(icon, text);
+  el.appendChild(link);
+  return link;
+}
 
 const PAGES: { kind: GraphKind; name: string; desc: string }[] = [
   {
@@ -134,6 +160,21 @@ export class DandelionSettingTab extends PluginSettingTab {
           },
         ],
       },
+      {
+        type: "group",
+        id: "support",
+        items: [
+          {
+            name: "Support Dandelion",
+            desc: "If Dandelion is useful to you, you can buy me a coffee",
+            render: (setting) => {
+              setting.setName("Support Dandelion");
+              setting.setDesc("If Dandelion is useful to you, you can buy me a coffee");
+              coffeeButton(setting.controlEl);
+            },
+          },
+        ],
+      },
     ];
   }
 
@@ -202,6 +243,10 @@ export class DandelionSettingTab extends PluginSettingTab {
     if (!shown(def.visible)) return;
     const setting = new Setting(el).setName(def.name);
     if (def.desc) setting.setDesc(def.desc);
+    if ("render" in def && def.render) {
+      def.render(setting, undefined as never);
+      return;
+    }
     if ("action" in def && def.action) {
       const action = def.action;
       setting.addButton((b) => b.setButtonText(def.name).onClick(() => action(b.buttonEl, 0)));
