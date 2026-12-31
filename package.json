@@ -1,6 +1,6 @@
 {
   "name": "obsidian-dandelion",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Dandelion: an organic, lens-magnified WebGL graph view for Obsidian.",
   "type": "module",
