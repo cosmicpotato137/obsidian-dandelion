@@ -43,7 +43,7 @@ npm run build
 
 ## Usage
 
-| Where                                 | What                                                                                                                          |
+| Command                                 | What                                                                                                                          |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | **Open global graph** | Opens a global graph view, and highlights the current note, if one exists. |
 | **Open local graph** | Opens the local graph view, with the current note and its immediate neighbors. |
