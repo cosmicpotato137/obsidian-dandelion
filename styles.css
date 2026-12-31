@@ -74,6 +74,13 @@
   max-height: calc(100% - 2 * var(--size-4-2) - var(--dandelion-covered, 0px));
 }
 
+/* When the pane can't fit the whole panel, only the panel gives up height (it scrolls). The row
+   of buttons scrolls sideways, which would otherwise let it shrink to nothing in this column. */
+.dandelion-toolbar > .dandelion-toolbar-row,
+.dandelion-toolbar > .dandelion-search {
+  flex-shrink: 0;
+}
+
 /* No buttons shown (none asked for, or no graph drawn yet): no pane. */
 .dandelion-toolbar:not(:has(.dandelion-toolbar-row button:not([hidden]))) {
   display: none;
@@ -99,6 +106,7 @@
 .dandelion-graph > .dandelion-controls {
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 
