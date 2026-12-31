@@ -49,11 +49,9 @@ npm run build
 | **Open local graph** | Opens the local graph view, with the current note and its immediate neighbors. |
 | **Toggle tags** | Shows or hides tags for all graphs. |
 
-### Searching
+### Search
 
-Click the search button (the magnifying glass) on a graph and type a search: the graph shows only
-the notes it finds, plus the note you have open. The search works like Obsidian's own, and each
-graph keeps its own. Clear the field to show every note again.
+Searching in dandelion works the same way as the obsidian graph view.
 
 | To find notes…                                | Type                       | Example                             |
 | --------------------------------------------- | -------------------------- | ----------------------------------- |
@@ -71,24 +69,6 @@ graph keeps its own. Clear the field to show every note again.
 | with a property set to something              | `[property:value]`         | `[status:done]`                     |
 | grouped together                              | `( )`                      | `(garden OR orchard) -tag:#archive` |
 
-Words are matched in any case and anywhere in a word: `garden` also finds `Gardening`. A regular
-expression is case-sensitive unless you add `i` after it (`/garden/i`). `file:`, `path:`,
-`content:`, `tag:` and `line:` each take one word, a phrase or a group in brackets.
-
-Some searches put together:
-
-| Search                           | Shows                                                          |
-| -------------------------------- | -------------------------------------------------------------- |
-| `path:projects/ -tag:#archive`   | notes in the `projects` folder, except those tagged `#archive` |
-| `tag:#book [status:reading]`     | books whose `status` property says `reading`                   |
-| `file:(meeting OR standup) 2026` | notes named with "meeting" or "standup" that mention 2026      |
-| `line:("TODO" urgent)`           | notes with a line holding both "TODO" and "urgent"             |
-| `tag:#person -[email]`           | people with no `email` property                                |
-
-To leave out tags, attachments, notes that don't exist yet or notes with no links, or to show only
-notes a few links from the open one, use the Filters settings (below) or, on the global graph,
-its settings panel.
-
 ## Settings
 
 ### Filters
@@ -97,7 +77,6 @@ Which notes, tags and files appear in the graph.
 
 | Setting             | Key               | Default           | Range      | Description                                                                                                                                         |
 | ------------------- | ----------------- | ----------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Search              | `search`          | `""`              |            | An Obsidian search: the graph shows only the notes it finds (see Searching). Set with the search button on the graph, not in the settings.          |
 | Tags                | `showTags`        | `true`            |            | Show tags as nodes, linked to the notes that use them. Off, the tag button goes too. Not in the global graph's panel, where the tag button does it. |
 | Attachments         | `showAttachments` | `false`           |            | Show images, PDFs and other files that notes link to.                                                                                               |
 | Existing files only | `hideUnresolved`  | `true`            |            | Hide links to notes that don't exist yet. Off, they are nodes too, and clicking one creates the note.                                               |
