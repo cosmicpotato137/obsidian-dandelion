@@ -125,17 +125,17 @@ Dragging, zooming, highlighting and the buttons on the graph.
 
 Labels, and the size of nodes and links.
 
-| Setting             | Key                         | Default          | Range       | Description                                                                                                                |
-| ------------------- | --------------------------- | ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Spread              | `scale`                     | `1`              | 0.1 to 3    | How far apart nodes are drawn, before the lens.                                                                            |
-| Label size          | `fontSize`                  | `1`              | 0.2 to 2    | Label text size, as a multiple of 15px.                                                                                    |
-| Label width         | `display.labelWidth`        | `10`             | 0 to 40 ems | Labels wider than this wrap onto more lines. 0 keeps every label on one line.                                              |
-| Label background    | `display.labelBackground`   | `0.6`            | 0 to 1      | Opacity of a box in the background colour behind each label, so labels stay readable over nodes and links. 0 turns it off. |
-| Text fade threshold | `display.textFadeThreshold` | `1`              | -3 to 3     | How much a node has to be magnified, as a power of 2, before its label shows. Lower values show more labels.               |
-| Node size           | `display.nodeSize`          | `1`              | 0.1 to 5    | Node size multiplier.                                                                                                      |
-| Link thickness      | `display.linkThickness`     | `3` (global `5`) | 0.1 to 10   | Link thickness multiplier.                                                                                                 |
-| Image size          | `display.imageSize`         | `1`              | 0.5 to 5    | How much bigger a node drawn as an image is than a plain node with the same links.                                         |
-| Arrows              | `display.arrows`            | `false`          |             | Draw arrowheads showing which way each link points.                                                                        |
+| Setting             | Key                         | Default           | Range       | Description                                                                                                                |
+| ------------------- | --------------------------- | ----------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Spread              | `scale`                     | `1`               | 0.1 to 3    | How far apart nodes are drawn, before the lens.                                                                            |
+| Label size          | `fontSize`                  | `1`               | 0.2 to 2    | Label text size, as a multiple of 15px.                                                                                    |
+| Label width         | `display.labelWidth`        | `10`              | 0 to 40 ems | Labels wider than this wrap onto more lines. 0 keeps every label on one line.                                              |
+| Label background    | `display.labelBackground`   | `0.6`             | 0 to 1      | Opacity of a box in the background colour behind each label, so labels stay readable over nodes and links. 0 turns it off. |
+| Text fade threshold | `display.textFadeThreshold` | `-1` (global `0`) | -3 to 3     | How much a node has to be magnified, as a power of 2, before its label shows. Lower values show more labels.               |
+| Node size           | `display.nodeSize`          | `1`               | 0.1 to 5    | Node size multiplier.                                                                                                      |
+| Link thickness      | `display.linkThickness`     | `3` (global `5`)  | 0.1 to 10   | Link thickness multiplier.                                                                                                 |
+| Image size          | `display.imageSize`         | `1`               | 0.5 to 5    | How much bigger a node drawn as an image is than a plain node with the same links.                                         |
+| Arrows              | `display.arrows`            | `false`           |             | Draw arrowheads showing which way each link points.                                                                        |
 
 ### Organic
 

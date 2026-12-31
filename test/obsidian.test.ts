@@ -60,5 +60,8 @@ describe("graph defaults", () => {
     expect(localGraphDefaults.forces).toEqual(defaultForceOptions);
     expect(globalGraphDefaults.display).toEqual(globalDisplayOptions);
     expect(globalGraphDefaults.forces).toEqual(globalForceOptions);
+    // The local graph labels nodes drawn down to half size; the global graph ones at full size.
+    expect(localGraphDefaults.display.textFadeThreshold).toBe(-1);
+    expect(globalGraphDefaults.display.textFadeThreshold).toBe(0);
   });
 });

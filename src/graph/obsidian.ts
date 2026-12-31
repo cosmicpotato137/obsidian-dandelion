@@ -28,7 +28,7 @@ export interface GraphDisplayOptions {
    * How much a node has to be enlarged on screen (by the lens, and by fitting the graph to the
    * canvas) before its label shows, as a power of two: the label is fully shown from 2^threshold
    * times the node's size and fades out over the halving below it. A lower threshold shows labels
-   * on smaller nodes (range: -3 to 3; default: 1).
+   * on smaller nodes (range: -3 to 3; default: local -1, global 0).
    */
   textFadeThreshold: number;
   /**
@@ -199,7 +199,7 @@ export interface GraphForceOptions {
 
 export const defaultDisplayOptions: GraphDisplayOptions = {
   arrows: false,
-  textFadeThreshold: 1,
+  textFadeThreshold: -1,
   labelWidth: 10,
   labelBackground: 0.6,
   nodeSize: 1,
@@ -236,6 +236,7 @@ export const defaultForceOptions: GraphForceOptions = {
 /** The global graph's display defaults: the local graph's, with these changes. */
 export const globalDisplayOptions: GraphDisplayOptions = {
   ...defaultDisplayOptions,
+  textFadeThreshold: 0,
   linkThickness: 5,
   lensMagnification: 4,
   lensPull: 0.85,
