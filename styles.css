@@ -88,6 +88,8 @@
 .dandelion-graph-buttons,
 .dandelion-graph > .dandelion-controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--size-2-1);
 }
@@ -98,6 +100,16 @@
 .dandelion-graph > .dandelion-controls > button {
   background: none;
   box-shadow: none;
+}
+
+/* The back or forward button while it has nowhere to go. */
+.dandelion-toolbar-row button:disabled,
+.dandelion-toolbar-row button:disabled:hover,
+.dandelion-graph > .dandelion-controls > button:disabled,
+.dandelion-graph > .dandelion-controls > button:disabled:hover {
+  background: none;
+  opacity: 0.35;
+  cursor: default;
 }
 
 /* The gear while the panel is open, and the search button while its field is open or a search
@@ -246,6 +258,22 @@
   width: 100%;
 }
 
+/* A number goes in a short box beside its name. Left to itself the box can be as wide as the
+   row (on a phone it is), leaving its name no room. */
+.dandelion-view
+  .dandelion-toolbar
+  .dandelion-panel
+  .dandelion-panel-number
+  > .setting-item-control {
+  flex: 0 1 auto;
+}
+
+.dandelion-view .dandelion-toolbar .dandelion-panel .dandelion-panel-number input {
+  width: 6em;
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Reset to defaults: an ordinary Obsidian button, across the bottom of the panel. */
 .dandelion-panel-footer {
   padding-top: var(--size-4-2);
@@ -255,13 +283,16 @@
   width: 100%;
 }
 
-/* The slash through the tag only shows while tags are hidden. The button is in the view's
-   toolbar, beside the graph rather than in it (or in the graph's own row without one). */
-.dandelion-view .graph-tags-toggle .graph-tags-toggle-slash {
+/* The slash through the tag (or the globe) only shows while tags (or external links) are hidden.
+   The button is in the view's toolbar, beside the graph rather than in it (or in the graph's own
+   row without one). */
+.dandelion-view .graph-tags-toggle .graph-tags-toggle-slash,
+.dandelion-view .graph-links-toggle .graph-links-toggle-slash {
   display: none;
 }
 
-.dandelion-view .graph-tags-toggle[aria-pressed="true"] .graph-tags-toggle-slash {
+.dandelion-view .graph-tags-toggle[aria-pressed="true"] .graph-tags-toggle-slash,
+.dandelion-view .graph-links-toggle[aria-pressed="true"] .graph-links-toggle-slash {
   display: inline;
 }
 

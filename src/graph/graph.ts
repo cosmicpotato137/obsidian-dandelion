@@ -101,6 +101,8 @@ var EDGE_PAN_SPEED = 0.8;
 var ZOOM_EASE = 0.3;
 // How warm the physics starts when the graph is drawn again from where its nodes were.
 var SEEDED_ALPHA = 0.3;
+// The most highlighted nodes the back button can go back through.
+var TRAIL_LENGTH = 100;
 
 // A node with no place yet (a note new since the graph was last drawn, say) starts beside a
 // neighbour that has one, rather than in d3's spiral round the origin, far from it.
@@ -226,21 +228,16 @@ function graphButton(host, controls, className, icon, label, onClick) {
   return button;
 }
 
-// The tag toggle: a tag icon, struck through while tags are hidden.
-function addTagToggle(host, controls, hidden, onClick) {
-  var button = graphButton(
-    host,
-    controls,
-    "graph-tags-toggle",
-    "tag",
-    hidden ? "Show tags" : "Hide tags",
-    onClick,
-  );
+// A button that hides and shows some of the nodes (the tag toggle, `graph-tags-toggle`, and the
+// external link toggle): `icon`, struck through while they are hidden. The slash's class is the
+// button's with `-slash` after it.
+function addHideToggle(host, controls, className, icon, label, hidden, onClick) {
+  var button = graphButton(host, controls, className, icon, label, onClick);
   button.setAttribute("aria-pressed", hidden ? "true" : "false");
   var svg = button.querySelector("svg");
   if (svg) {
     var slash = button.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "line");
-    slash.setAttribute("class", "graph-tags-toggle-slash");
+    slash.setAttribute("class", className + "-slash");
     slash.setAttribute("x1", "3");
     slash.setAttribute("y1", "21");
     slash.setAttribute("x2", "21");
@@ -305,6 +302,10 @@ export async function renderGraph(graph, host, director = null) {
   var showHomeButton = !directed && config.homeButton === true;
   var showLocateButton = !directed && config.locateButton === true;
   var focusCurrentPage = !directed && config.focusCurrentOnOpen === true;
+  // The back and forward buttons walk the trail of nodes highlighted (see walkTrail): the host's,
+  // which outlasts the graph, or one of its own. A directed graph has none.
+  var showTrailButtons = !directed && config.historyButtons === true;
+  var trail = directed ? null : host.trail || { ids: [], at: -1 };
   // The home note's node ID (the host finds the note `homePage` names), or null for none.
   var homeId = host.homeId;
 
@@ -354,7 +355,11 @@ export async function renderGraph(graph, host, director = null) {
   var canToggleTags = !directed && !!config.showTags && config.tagToggle !== false;
   var hideTags = canToggleTags && !!host.hideTags;
 
-  var externalRaw = config.showExternalLinks !== false ? host.externalLinks || {} : {};
+  // The external link toggle hides external links the same way, and outlasts the graph too.
+  var showExternal = config.showExternalLinks !== false;
+  var canToggleLinks = !directed && showExternal && config.externalLinkToggle !== false;
+  var hideLinks = canToggleLinks && !!host.hideExternalLinks;
+  var externalRaw = showExternal && !hideLinks ? host.externalLinks || {} : {};
   var linkImagesRaw = config.showLinkImages !== false ? host.linkImages || {} : {};
 
   var fullModel = buildGraphModel({
@@ -492,6 +497,8 @@ export async function renderGraph(graph, host, director = null) {
   // the container is next redrawn).
   var homeButton = null;
   var locateButton = null;
+  var backButton = null;
+  var forwardButton = null;
   // The host's own graphs can also have a button that opens the global graph (the local graph's).
   var showGlobalButton = !directed && typeof host.openGlobal === "function";
   // The buttons go in the host's toolbar when it has one, which outlasts the graph (see
@@ -499,7 +506,14 @@ export async function renderGraph(graph, host, director = null) {
   // graph plain while the mouse is over either (see aimLens).
   var controls = null;
   var controlsArea = host.toolbar ? host.toolbar.area : null;
-  if (showHomeButton || showLocateButton || canToggleTags || showGlobalButton) {
+  if (
+    showTrailButtons ||
+    showHomeButton ||
+    showLocateButton ||
+    canToggleTags ||
+    canToggleLinks ||
+    showGlobalButton
+  ) {
     controls = doc.createElement("div");
     if (host.toolbar) {
       controls.className = "dandelion-graph-buttons";
@@ -508,6 +522,24 @@ export async function renderGraph(graph, host, director = null) {
       controls.className = "dandelion-controls";
       graph.appendChild(controls);
       controlsArea = controls;
+    }
+    if (showTrailButtons) {
+      backButton = graphButton(
+        host,
+        controls,
+        "graph-back",
+        "arrow-left",
+        "Previous highlighted node",
+        goBack,
+      );
+      forwardButton = graphButton(
+        host,
+        controls,
+        "graph-forward",
+        "arrow-right",
+        "Next highlighted node",
+        goForward,
+      );
     }
     if (showHomeButton) {
       homeButton = graphButton(host, controls, "graph-home", "home", "Go to home note", goHome);
@@ -523,9 +555,30 @@ export async function renderGraph(graph, host, director = null) {
       );
     }
     if (canToggleTags) {
-      addTagToggle(host, controls, hideTags, function () {
-        host.toggleTags();
-      });
+      addHideToggle(
+        host,
+        controls,
+        "graph-tags-toggle",
+        "tag",
+        hideTags ? "Show tags" : "Hide tags",
+        hideTags,
+        function () {
+          host.toggleTags();
+        },
+      );
+    }
+    if (canToggleLinks) {
+      addHideToggle(
+        host,
+        controls,
+        "graph-links-toggle",
+        "globe",
+        hideLinks ? "Show external links" : "Hide external links",
+        hideLinks,
+        function () {
+          if (typeof host.toggleExternalLinks === "function") host.toggleExternalLinks();
+        },
+      );
     }
     if (showGlobalButton) {
       graphButton(host, controls, "graph-global", "maximize-2", "Open global graph", function () {
@@ -1418,6 +1471,8 @@ export async function renderGraph(graph, host, director = null) {
     // Told at the start of the next frame, so a director revealing nodes in response never
     // changes what is in play halfway through drawing one.
     if (typeof director.onHover === "function") hoverEvents.push(newHoveredId);
+    if (newHoveredId !== null) recordTrail(newHoveredId);
+    showTrail();
   }
 
   // Whether clicking node `id` opens it; a director can say no.
@@ -2656,6 +2711,53 @@ export async function renderGraph(graph, host, director = null) {
   function goToCurrent() {
     goToPage(slug, false);
   }
+
+  // The trail of highlighted nodes (see `Trail` in host.ts). A node highlighted other than by
+  // the back and forward buttons goes after the one highlighted last, and the ones the buttons
+  // went back past are let go of, as a browser's history does when a page is opened from one
+  // gone back to. The same node highlighted again goes down once.
+  function recordTrail(id) {
+    if (!trail || trail.ids[trail.at] === id) return;
+    trail.ids.splice(trail.at + 1);
+    trail.ids.push(id);
+    if (trail.ids.length > TRAIL_LENGTH) trail.ids.splice(0, trail.ids.length - TRAIL_LENGTH);
+    trail.at = trail.ids.length - 1;
+  }
+
+  // The index of the trail's node the back (`step` -1) or forward (1) button goes to: the next
+  // one that way that is in the graph now and isn't the one highlighted; -1 for none. With
+  // nothing highlighted, back goes first to the node highlighted last.
+  function trailTarget(step) {
+    if (!trail) return -1;
+    var from = hoveredNodeId === null && step < 0 ? trail.at + 1 : trail.at;
+    for (var i = from + step; i >= 0 && i < trail.ids.length; i += step) {
+      var id = trail.ids[i];
+      if (id !== hoveredNodeId && simById.has(id) && isInPlay(id)) return i;
+    }
+    return -1;
+  }
+
+  // Highlights the trail's node `step` from the one highlighted (see trailTarget), and brings it
+  // into view as the locate button brings the current note.
+  function walkTrail(step) {
+    var i = trailTarget(step);
+    if (i < 0) return;
+    trail.at = i;
+    goToPage(trail.ids[i], false);
+    showTrail();
+  }
+  function goBack() {
+    walkTrail(-1);
+  }
+  function goForward() {
+    walkTrail(1);
+  }
+
+  // Greys out the back or forward button while it has nowhere to go.
+  function showTrail() {
+    if (backButton) backButton.disabled = trailTarget(-1) < 0;
+    if (forwardButton) forwardButton.disabled = trailTarget(1) < 0;
+  }
   if (host.view) {
     // A redraw of the same graph (the vault or the settings changed): it carries on with the
     // view it had, rather than opening afresh on the current note.
@@ -2670,6 +2772,7 @@ export async function renderGraph(graph, host, director = null) {
   } else if (focusCurrentPage) {
     goToPage(slug, true);
   }
+  showTrail();
 
   // --- The simulated window: a graph bigger than the canvas is only simulated round the view. ---
 
@@ -2920,6 +3023,8 @@ export async function renderGraph(graph, host, director = null) {
     canvas.removeEventListener("wheel", onWheel);
     if (homeButton) homeButton.removeEventListener("click", goHome);
     if (locateButton) locateButton.removeEventListener("click", goToCurrent);
+    if (backButton) backButton.removeEventListener("click", goBack);
+    if (forwardButton) forwardButton.removeEventListener("click", goForward);
     // Buttons in the host's toolbar outlast the graph's own element.
     if (controls && host.toolbar) controls.remove();
     win.removeEventListener("pointermove", onWindowPointerMove);

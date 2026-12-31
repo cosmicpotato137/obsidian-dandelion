@@ -81,6 +81,8 @@ export default class DandelionPlugin extends Plugin {
   visited = new Set<string>();
   /** Whether the tag toggle hides tags, kept per vault on this device. */
   hideTags = false;
+  /** Whether the external link toggle hides external links, kept per vault on this device. */
+  hideExternalLinks = false;
   /** The graphs' settings panels: whether each is open, and which sections are folded. */
   panel: PanelState = loadPanelState(null);
   settingTab: DandelionSettingTab | null = null;
@@ -102,6 +104,7 @@ export default class DandelionPlugin extends Plugin {
       this.visited = new Set(visited.filter((v): v is string => typeof v === "string"));
     }
     this.hideTags = this.loadLocal("hide-tags") === true;
+    this.hideExternalLinks = this.loadLocal("hide-external-links") === true;
     this.panel = loadPanelState(this.loadLocal("panel"));
 
     addIcon("dandelion", ICON);
@@ -128,6 +131,12 @@ export default class DandelionPlugin extends Plugin {
       name: "Toggle tags",
       icon: "tags",
       callback: () => void this.toggleTags(),
+    });
+    this.addCommand({
+      id: "toggle-external-links",
+      name: "Toggle external links",
+      icon: "globe",
+      callback: () => void this.toggleExternalLinks(),
     });
     this.addCommand({
       id: "export-import-settings",
@@ -278,6 +287,13 @@ export default class DandelionPlugin extends Plugin {
   async toggleTags(): Promise<void> {
     this.hideTags = !this.hideTags;
     this.saveLocal("hide-tags", this.hideTags);
+    this.redrawAll(true);
+  }
+
+  /** Flips the external link toggle, shared by every graph, and redraws them. */
+  async toggleExternalLinks(): Promise<void> {
+    this.hideExternalLinks = !this.hideExternalLinks;
+    this.saveLocal("hide-external-links", this.hideExternalLinks);
     this.redrawAll(true);
   }
 

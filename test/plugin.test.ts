@@ -3,7 +3,7 @@
 // opening both views, following the open note, the tag toggle, and the settings tab.
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { TFile } from "obsidian";
+import { Platform, TFile } from "obsidian";
 // The stand-in's record of the controls the classic tab made (typed here, as tsc sees the real API).
 import { madeControls as made, notices, openModals } from "./__mocks__/obsidian";
 import type { SettingDefinitionItem } from "obsidian";
@@ -165,16 +165,16 @@ function command(env: ReturnType<typeof fakeApp>, id: string) {
 }
 
 /**
- * Whether styles.css shows the tag toggle's slash, `slash`, where it is in the page now: the last
- * rule for the slash that selects it says (none: shown).
+ * Whether styles.css shows a toggle's slash, `slash` (the tag toggle's, unless `cls` names
+ * another), where it is in the page now: the last rule for the slash that selects it says (none:
+ * shown).
  */
-function slashShown(slash: Element): boolean {
+function slashShown(slash: Element, cls = "graph-tags-toggle-slash"): boolean {
   // Tests run from the project folder.
   const css = readFileSync("styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   let shown = true;
   for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-    if (!selector!.includes("graph-tags-toggle-slash") || !slash.matches(selector!.trim()))
-      continue;
+    if (!selector!.includes(cls) || !slash.matches(selector!.trim())) continue;
     const display = /display:\s*([\w-]+)/.exec(body!)?.[1];
     if (display) shown = display !== "none";
   }
@@ -208,6 +208,7 @@ describe("the plugin", () => {
       "export-import-settings",
       "open-global-graph",
       "open-local-graph",
+      "toggle-external-links",
       "toggle-tags",
     ]);
     // Each with an icon, or the mobile app shows a question mark for it in its menus.
@@ -215,6 +216,7 @@ describe("the plugin", () => {
       "dandelion",
       "dandelion",
       "tags",
+      "globe",
       "clipboard-copy",
     ]);
     expect(env.app.registered.tabs).toHaveLength(1);
@@ -258,9 +260,12 @@ describe("the plugin", () => {
         (b) => b.dataset["icon"] + ":" + b.getAttribute("aria-pressed"),
       );
     expect(buttons()).toEqual([
+      "arrow-left:null",
+      "arrow-right:null",
       "home:null",
       "locate-fixed:null",
       "tag:false",
+      "globe:false",
       "search:false",
       "settings:false",
     ]);
@@ -273,9 +278,12 @@ describe("the plugin", () => {
     expect(env.local.get("dandelion-hide-tags")).toBe(true);
     await wait(100);
     expect(buttons()).toEqual([
+      "arrow-left:null",
+      "arrow-right:null",
       "home:null",
       "locate-fixed:null",
       "tag:true",
+      "globe:false",
       "search:false",
       "settings:false",
     ]);
@@ -286,15 +294,70 @@ describe("the plugin", () => {
     expect(plugin.hideTags).toBe(false);
     await wait(100);
     expect(buttons()).toEqual([
+      "arrow-left:null",
+      "arrow-right:null",
       "home:null",
       "locate-fixed:null",
       "tag:false",
+      "globe:false",
       "search:false",
       "settings:false",
     ]);
     expect(slashShown(slash())).toBe(false);
     expect(drawnIds(view)).toContain("#start");
     expect(gl.errors).toEqual([]);
+  });
+
+  it("hides external links in every graph from the external link toggle, remembered", async () => {
+    const { env, plugin } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    const toggle = () => view.contentEl.querySelector<HTMLButtonElement>(".graph-links-toggle")!;
+    const slash = () => toggle().querySelector(".graph-links-toggle-slash")!;
+    expect(drawnIds(view)).toContain("https://example.com");
+    expect(slashShown(slash(), "graph-links-toggle-slash")).toBe(false);
+    toggle().click();
+    expect(plugin.hideExternalLinks).toBe(true);
+    expect(env.local.get("dandelion-hide-external-links")).toBe(true);
+    await wait(100);
+    expect(drawnIds(view)).not.toContain("https://example.com");
+    expect(toggle().getAttribute("aria-pressed")).toBe("true");
+    expect(slashShown(slash(), "graph-links-toggle-slash")).toBe(true);
+    // The command flips it back.
+    await command(env, "toggle-external-links");
+    await wait(100);
+    expect(plugin.hideExternalLinks).toBe(false);
+    expect(drawnIds(view)).toContain("https://example.com");
+    // Without External links, no button.
+    plugin.settings.globalGraph.showExternalLinks = false;
+    await plugin.saveSettings();
+    await wait(400);
+    expect(view.contentEl.querySelector(".graph-links-toggle")).toBeNull();
+  });
+
+  it("keeps the trail of highlighted nodes through a redraw", async () => {
+    const { env } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    const handle = () =>
+      (view as unknown as { handle: { focus(id: string | null): void; hovered(): string | null } })
+        .handle;
+    const back = () => view.contentEl.querySelector<HTMLButtonElement>(".graph-back")!;
+    // Opened on the open note: nowhere to go back to yet.
+    expect(handle().hovered()).toBe("a.md");
+    expect(back().disabled).toBe(true);
+    handle().focus("index.md");
+    expect(back().disabled).toBe(false);
+    // The tag toggle redraws the graph, with nothing highlighted.
+    await command(env, "toggle-tags");
+    await wait(100);
+    expect(handle().hovered()).toBeNull();
+    back().click();
+    expect(handle().hovered()).toBe("index.md");
+    back().click();
+    expect(handle().hovered()).toBe("a.md");
   });
 
   it("redraws its graphs when the vault changes what they show, and only then", async () => {
@@ -332,13 +395,13 @@ describe("the toolbar and the graphs' settings panels", () => {
       [...toolbar.querySelectorAll<HTMLButtonElement>("button")]
         .filter((b) => !b.hidden)
         .map((b) => b.dataset["icon"]);
-    expect(icons()).toEqual(["tag", "maximize-2", "settings"]);
+    expect(icons()).toEqual(["tag", "globe", "maximize-2", "settings"]);
     // Obsidian styles its own graph's settings panel as `.graph-controls`: not used here.
     expect(view.contentEl.querySelector(".graph-controls")).toBeNull();
     env.setActive("c.md");
     await wait(100);
     expect(view.contentEl.querySelector(".dandelion-toolbar")).toBe(toolbar);
-    expect(icons()).toEqual(["tag", "maximize-2", "settings"]);
+    expect(icons()).toEqual(["tag", "globe", "maximize-2", "settings"]);
   });
 
   it("opens the panel from the gear: Filters first and open, every option, remembered", async () => {
@@ -609,6 +672,72 @@ describe("the toolbar and the graphs' settings panels", () => {
       status.remove();
       navbar.remove();
     }
+  });
+
+  it("keeps the toolbar clear of a phone's floating navigation bar, shown or slid away", async () => {
+    const { env } = await loaded();
+    const rect = (left: number, top: number, right: number, bottom: number) => () =>
+      ({ left, top, right, bottom, width: right - left, height: bottom - top }) as DOMRect;
+    // A pill floating 34px above the bottom of the screen (and of the pane, which reaches it).
+    const navbar = document.body.createDiv({ cls: "mobile-navbar" });
+    navbar.getBoundingClientRect = rect(16, 664, 374, 734);
+    const computed = window.getComputedStyle;
+    let slid = 0;
+    window.getComputedStyle = ((el: Element) =>
+      el === navbar
+        ? ({ transform: slid ? `matrix(1, 0, 0, 1, 0, ${slid})` : "none" } as CSSStyleDeclaration)
+        : computed(el)) as typeof window.getComputedStyle;
+    const innerHeight = window.innerHeight;
+    Platform.isMobile = true;
+    try {
+      await command(env, "open-global-graph");
+      await wait(100);
+      const view = env.leaves[0]!.view!;
+      view.contentEl.getBoundingClientRect = rect(0, 100, 390, 768);
+      const toolbar = view.contentEl.querySelector<HTMLElement>(".dandelion-toolbar")!;
+      toolbar.getBoundingClientRect = rect(142, 108, 382, 700);
+      toolbar.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
+      expect(toolbar.style.getPropertyValue("--dandelion-covered")).toBe("104px");
+      // Slid down out of sight, it still counts: it comes back.
+      slid = 120;
+      navbar.getBoundingClientRect = rect(16, 784, 374, 854);
+      env.fire("resize");
+      expect(toolbar.style.getPropertyValue("--dandelion-covered")).toBe("104px");
+      // No bar beside it: only the strip kept clear at the bottom of the screen.
+      navbar.getBoundingClientRect = rect(0, 0, 0, 0);
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
+      document.body.style.setProperty("--safe-area-inset-bottom", "34px");
+      env.fire("resize");
+      expect(toolbar.style.getPropertyValue("--dandelion-covered")).toBe("34px");
+      // A pane ending above the strip needn't allow for it.
+      view.contentEl.getBoundingClientRect = rect(0, 100, 390, 688);
+      env.fire("resize");
+      expect(toolbar.style.getPropertyValue("--dandelion-covered")).toBe("0px");
+    } finally {
+      Platform.isMobile = false;
+      window.getComputedStyle = computed;
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: innerHeight });
+      document.body.style.removeProperty("--safe-area-inset-bottom");
+      navbar.remove();
+    }
+  });
+
+  it("shows a number beside its name in a short box", async () => {
+    const { env } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    const toolbar = view.contentEl.querySelector<HTMLElement>(".dandelion-toolbar")!;
+    toolbar.querySelector<HTMLButtonElement>(".dandelion-panel-toggle")!.click();
+    const row = [...toolbar.querySelectorAll<HTMLElement>(".dandelion-panel .setting-item")].find(
+      (r) => r.querySelector(".setting-item-name")?.textContent === "Stop threshold",
+    )!;
+    expect(row.classList.contains("dandelion-panel-number")).toBe(true);
+    expect(row.classList.contains("dandelion-panel-stacked")).toBe(false);
+    const input = row.querySelector("input")!;
+    expect(input.inputMode).toBe("decimal");
+    expect(declared(input, "width")).toEqual(["6em"]);
+    expect(declared(row.querySelector(".setting-item-control")!, "flex").at(-1)).toBe("0 1 auto");
   });
 
   it("remembers which panels are open, reading what older versions saved", () => {

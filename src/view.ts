@@ -15,7 +15,13 @@ import {
 } from "obsidian";
 import { unresolvedLink, type NodeKind } from "./filter";
 import { showMessage } from "./graph/graph";
-import { renderGraph, type GraphHandle, type GraphHost, type HostNode } from "./graph/host";
+import {
+  renderGraph,
+  type GraphHandle,
+  type GraphHost,
+  type HostNode,
+  type Trail,
+} from "./graph/host";
 import type DandelionPlugin from "./main";
 import { GraphPanel } from "./panel";
 import type { GraphKind } from "./settings";
@@ -42,6 +48,16 @@ function drawIcon(el: HTMLElement, name: string) {
   setIcon(el, name);
   const fallback = ICON_FALLBACKS[name];
   if (!el.querySelector("svg") && fallback) setIcon(el, fallback);
+}
+
+/** How far `el` is moved down by its CSS transform, in pixels (0 for none). */
+function translateY(win: Window | null, el: HTMLElement): number {
+  const transform = win?.getComputedStyle(el).transform ?? "";
+  const matrix = /^matrix(3d)?\((.*)\)$/.exec(transform.trim());
+  if (!matrix) return 0;
+  const values = matrix[2]!.split(",").map(Number);
+  const y = matrix[1] ? values[13] : values[5];
+  return y !== undefined && Number.isFinite(y) ? y : 0;
 }
 
 export abstract class GraphView extends ItemView implements HoverParent {
@@ -73,6 +89,9 @@ export abstract class GraphView extends ItemView implements HoverParent {
   private searchOpen = false;
   // The settings panel the gear opens (see `addPanel`).
   private panel: GraphPanel | null = null;
+  // The nodes highlighted, for the graph's back and forward buttons: kept here, so a redraw goes
+  // on from them.
+  private trail: Trail = { ids: [], at: -1 };
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -163,26 +182,39 @@ export abstract class GraphView extends ItemView implements HoverParent {
 
   /**
    * Keeps the toolbar (and the panel in it) clear of what Obsidian draws over the bottom of the
-   * pane: the status bar on desktop, and the navigation bar and toolbar on mobile. How far up
+   * pane: the status bar on desktop, and on mobile the navigation bar (which can float over the
+   * pane a little above its bottom, and slide out of sight and back) and the toolbar. How far up
    * they reach beside the toolbar goes into `--dandelion-covered`, which its height allows for.
+   * On a phone it also allows for the strip at the bottom of the screen kept clear of controls
+   * (the home indicator's), if the pane reaches down into it.
    */
   private fitToolbar(): void {
     const toolbar = this.toolbar;
     if (!toolbar) return;
+    const doc = this.contentEl.ownerDocument;
+    const win = doc.defaultView;
     const pane = this.contentEl.getBoundingClientRect();
     const box = toolbar.getBoundingClientRect();
     let covered = 0;
     for (const bar of Array.from(
-      this.contentEl.ownerDocument.querySelectorAll<HTMLElement>(
-        ".status-bar, .mobile-navbar, .mobile-toolbar",
-      ),
+      doc.querySelectorAll<HTMLElement>(".status-bar, .mobile-navbar, .mobile-toolbar"),
     )) {
       const r = bar.getBoundingClientRect();
       if (!(r.width > 0 && r.height > 0)) continue;
-      // Only one beside the toolbar, over the bottom of the pane.
+      // Where it is while shown: one slid out of sight comes back.
+      const shift = translateY(win, bar);
+      const top = r.top - shift;
+      const bottom = r.bottom - shift;
+      // Only one beside the toolbar, over the lower half of the pane.
       if (r.right <= box.left || r.left >= box.right) continue;
-      if (r.top >= pane.bottom || r.bottom < pane.bottom) continue;
-      covered = Math.max(covered, pane.bottom - r.top);
+      if (top >= pane.bottom || bottom <= pane.top + pane.height / 2) continue;
+      covered = Math.max(covered, pane.bottom - top);
+    }
+    if (Platform.isMobile && win) {
+      const inset =
+        parseFloat(win.getComputedStyle(doc.body).getPropertyValue("--safe-area-inset-bottom")) ||
+        0;
+      covered = Math.max(covered, inset - (win.innerHeight - pane.bottom));
     }
     toolbar.style.setProperty("--dandelion-covered", `${Math.round(covered)}px`);
   }
@@ -360,6 +392,8 @@ export abstract class GraphView extends ItemView implements HoverParent {
       visited: plugin.visited,
       homeId: config.homeButton ? plugin.resolveNote(config.homePage) : null,
       hideTags: plugin.hideTags,
+      hideExternalLinks: plugin.hideExternalLinks,
+      trail: this.trail,
       toolbar:
         this.toolbar && this.toolbarRow
           ? { buttons: this.toolbarRow, area: this.toolbar }
@@ -373,6 +407,7 @@ export abstract class GraphView extends ItemView implements HoverParent {
       open: (node, event) => this.openNode(node, event),
       hover: (node, event, target) => this.preview(node, event, target),
       toggleTags: () => void plugin.toggleTags(),
+      toggleExternalLinks: () => void plugin.toggleExternalLinks(),
       openGlobal: this.kind === "localGraph" ? () => void plugin.openGlobal() : undefined,
       icon: (button, name) => drawIcon(button, name),
       imageUrl: (src) => plugin.imageUrl(src),

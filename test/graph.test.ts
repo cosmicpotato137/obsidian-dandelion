@@ -142,7 +142,7 @@ describe("renderGraph", () => {
     const icons = [...container.querySelectorAll<HTMLElement>(".dandelion-controls button")].map(
       (b) => b.dataset["icon"],
     );
-    expect(icons).toEqual(["home", "locate-fixed", "tag"]);
+    expect(icons).toEqual(["arrow-left", "arrow-right", "home", "locate-fixed", "tag", "globe"]);
     // focusCurrentOnOpen highlights the current note.
     expect(handle!.hovered()).toBe("a.md");
     // Drawn somewhere real (a highlighted neighbourhood may reach past the canvas).
@@ -172,8 +172,8 @@ describe("renderGraph", () => {
     await wait(50);
     expect(Object.keys(handle!.positions()).sort()).toEqual(["a.md", "c.md"]);
     const buttons = container.querySelectorAll<HTMLButtonElement>(".dandelion-controls button");
-    expect([...buttons].map((b) => b.dataset["icon"])).toEqual(["tag", "maximize-2"]);
-    buttons[1]!.click();
+    expect([...buttons].map((b) => b.dataset["icon"])).toEqual(["tag", "globe", "maximize-2"]);
+    buttons[2]!.click();
     expect(global).toBe(1);
     teardown();
   });
@@ -393,6 +393,108 @@ describe("renderGraph", () => {
     expect(h.opened).toEqual(["index.md"]);
     await wait(100);
     expect(handle!.hovered()).toBeNull();
+    teardown();
+  });
+
+  it("goes back and forward through the nodes highlighted, as a browser through its pages", async () => {
+    let handle: GraphHandle | null = null;
+    const trail = { ids: [] as string[], at: -1 };
+    let teardown = await renderGraph(container, host({ attach: (x) => (handle = x), trail }));
+    await wait(50);
+    const button = (cls: string) => container.querySelector<HTMLButtonElement>("." + cls)!;
+    // The node highlighted, and whether back and forward are greyed out.
+    const state = () => [
+      handle!.hovered(),
+      button("graph-back").disabled,
+      button("graph-forward").disabled,
+    ];
+    // The graph opens on the current note, highlighted: nothing before it yet.
+    expect(state()).toEqual(["a.md", true, true]);
+    handle!.focus("index.md");
+    handle!.focus("b.md");
+    // The same node again goes down once.
+    handle!.focus("b.md");
+    expect(trail).toEqual({ ids: ["a.md", "index.md", "b.md"], at: 2 });
+    expect(state()).toEqual(["b.md", false, true]);
+    button("graph-back").click();
+    expect(state()).toEqual(["index.md", false, false]);
+    button("graph-back").click();
+    expect(state()).toEqual(["a.md", true, false]);
+    button("graph-forward").click();
+    expect(state()).toEqual(["index.md", false, false]);
+    // Highlighting another node from there lets go of the ones gone back past.
+    handle!.focus("c.md");
+    expect(trail).toEqual({ ids: ["a.md", "index.md", "c.md"], at: 2 });
+    expect(state()).toEqual(["c.md", false, true]);
+    // With nothing highlighted, back highlights the last one again.
+    handle!.focus(null);
+    expect(state()).toEqual([null, false, true]);
+    button("graph-back").click();
+    expect(state()).toEqual(["c.md", false, true]);
+    // The host's trail outlasts a redraw, whose back button steps past a node gone from the graph.
+    teardown();
+    const data = vault();
+    data.delete("index.md");
+    teardown = await renderGraph(
+      container,
+      host({ attach: (x) => (handle = x), trail, data, view: { zoom: 1, centre: null } }),
+    );
+    await wait(50);
+    expect(state()).toEqual([null, false, true]);
+    button("graph-back").click();
+    expect(handle!.hovered()).toBe("c.md");
+    button("graph-back").click();
+    expect(state()).toEqual(["a.md", true, false]);
+    expect(trail.at).toBe(0);
+    teardown();
+    // Without the option, no buttons, though the trail is still kept.
+    teardown = await renderGraph(
+      container,
+      host({
+        attach: (x) => (handle = x),
+        trail,
+        config: mergeGraphConfig(globalGraphDefaults, { historyButtons: false }),
+      }),
+    );
+    await wait(50);
+    expect(container.querySelector(".graph-back, .graph-forward")).toBeNull();
+    handle!.focus("b.md");
+    expect(trail).toEqual({ ids: ["a.md", "b.md"], at: 1 });
+    teardown();
+  });
+
+  it("hides external links while the external link toggle is on, if the graph has one", async () => {
+    let handle: GraphHandle | null = null;
+    let flips = 0;
+    let teardown = await renderGraph(
+      container,
+      host({
+        attach: (x) => (handle = x),
+        hideExternalLinks: true,
+        toggleExternalLinks: () => flips++,
+      }),
+    );
+    await wait(50);
+    expect(Object.keys(handle!.positions())).not.toContain("https://example.com");
+    const toggle = container.querySelector<HTMLButtonElement>(".graph-links-toggle")!;
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.getAttribute("aria-label")).toBe("Show external links");
+    expect(toggle.querySelector(".graph-links-toggle-slash")).toBeTruthy();
+    toggle.click();
+    expect(flips).toBe(1);
+    teardown();
+    // A graph without the button shows them.
+    teardown = await renderGraph(
+      container,
+      host({
+        attach: (x) => (handle = x),
+        hideExternalLinks: true,
+        config: mergeGraphConfig(globalGraphDefaults, { externalLinkToggle: false }),
+      }),
+    );
+    await wait(50);
+    expect(Object.keys(handle!.positions())).toContain("https://example.com");
+    expect(container.querySelector(".graph-links-toggle")).toBeNull();
     teardown();
   });
 

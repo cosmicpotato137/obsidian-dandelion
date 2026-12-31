@@ -251,6 +251,8 @@ export class Setting {
   }
   private add(kind: string, cb: (c: Control) => unknown) {
     const control = new Control();
+    // A text box is in the page, as Obsidian's are, for tests that look at it there.
+    if (kind === "text") this.controlEl.appendChild(control.inputEl);
     cb(control);
     madeControls.push({ name: this.name, kind, control });
     return this;

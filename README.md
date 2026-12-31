@@ -9,7 +9,7 @@ An organic graph view for Obsidian.
 - **Responsive Navigation** - No more click and drag! Moving the mouse pans and zooms automatically.
 - **Smooth Animations** - D3 force simulation, drawn by a single WebGL2 canvas.
 - **External Links** - All links appear on the graph, not just internal ones.
-- **Useful Buttons** - Home and Locate buttons that center tha graph on the homepage or the current page.
+- **Useful Buttons** - Home and Locate buttons that center tha graph on the homepage or the current page, and Back and Forward buttons that step through the nodes highlighted before.
 - **Filter** - Search nodes in the same way as on normal Obsidian graphs.
 
 ## Installation
@@ -48,6 +48,7 @@ npm run build
 | **Open global graph**         | Opens a global graph view, and highlights the current note, if one exists.                        |
 | **Open local graph**          | Opens the local graph view, with the current note and its immediate neighbors.                    |
 | **Toggle tags**               | Shows or hides tags for all graphs.                                                               |
+| **Toggle external links**     | Shows or hides external links for all graphs.                                                     |
 | **Export or import settings** | Opens a window to copy every setting as JSON, or paste settings in (see Exporting and importing). |
 
 ### Search
@@ -88,29 +89,31 @@ Which notes, tags and files appear in the graph.
 
 Tags, links to websites and images as nodes.
 
-| Setting        | Key                 | Default | Range | Description                                                                                                               |
-| -------------- | ------------------- | ------- | ----- | ------------------------------------------------------------------------------------------------------------------------- |
-| Tag button     | `tagToggle`         | `true`  |       | Show a button on the graph that hides and shows tags, in every graph, remembered for the vault.                           |
-| External links | `showExternalLinks` | `true`  |       | Show links to websites as diamond nodes.                                                                                  |
-| Link images    | `showLinkImages`    | `true`  |       | When a link is wrapped round an image, as in `[![](cover.png)](Other note.md)`, draw the node it points to as that image. |
+| Setting              | Key                  | Default | Range | Description                                                                                                               |
+| -------------------- | -------------------- | ------- | ----- | ------------------------------------------------------------------------------------------------------------------------- |
+| Tag button           | `tagToggle`          | `true`  |       | Show a button on the graph that hides and shows tags, in every graph, remembered for the vault.                           |
+| External links       | `showExternalLinks`  | `true`  |       | Show links to websites as diamond nodes.                                                                                  |
+| External link button | `externalLinkToggle` | `true`  |       | With External links, show a button on the graph that hides and shows them, in every graph, remembered for the vault.      |
+| Link images          | `showLinkImages`     | `true`  |       | When a link is wrapped round an image, as in `[![](cover.png)](Other note.md)`, draw the node it points to as that image. |
 
 ### Navigation
 
 Dragging, zooming, highlighting and the buttons on the graph.
 
-| Setting                | Key                  | Default                 | Range        | Description                                                                                                                                                                   |
-| ---------------------- | -------------------- | ----------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drag nodes             | `drag`               | `false` (global `true`) |              | Move nodes by dragging them with the mouse. A dragged node's neighbours follow it; the rest of the graph stays put. On a touch screen, dragging always moves the whole graph. |
-| Zoom                   | `zoom`               | `false` (global `true`) |              | Zoom with the scroll wheel, a trackpad pinch or two fingers.                                                                                                                  |
-| Maximum zoom in        | `maxZoomIn`          | `400`                   | 100 to 1600  | With Zoom, how far you can zoom in, as a percentage of the graph's first size.                                                                                                |
-| Maximum zoom out       | `maxZoomOut`         | `25`                    | 1 to 100     | With Zoom, how far you can zoom out, as a percentage of the graph's first size.                                                                                               |
-| Home button            | `homeButton`         | `false` (global `true`) |              | Show a button that highlights the home note, brings it into view and zooms back to the first size.                                                                            |
-| Home note              | `homePage`           | `"index"`               |              | The note the home button goes to, named as a link would name it (`index`, `notes/start`), found from the vault root.                                                          |
-| Search button          | `searchButton`       | `false` (global `true`) |              | Show a button that opens a search field to filter the graph by (see Search). Off, the graph isn't searched.                                                                   |
-| Locate button          | `locateButton`       | `false` (global `true`) |              | Show a button that highlights the open note and centres the view on it.                                                                                                       |
-| Start at the open note | `focusCurrentOnOpen` | `false` (global `true`) |              | When the graph opens, highlight the open note and centre the view on it.                                                                                                      |
-| Highlight on click     | `focusNodes`         | `false` (global `true`) |              | A click (or tap) on a note or its label highlights it and its neighbours and dims the rest, and a second click opens it. Off, a click opens the note straight away.           |
-| Highlight fade         | `display.hoverFade`  | `250` (global `1000`)   | 0 to 2000 ms | How long the highlight takes to appear and disappear. 0 switches at once.                                                                                                     |
+| Setting                  | Key                  | Default                 | Range        | Description                                                                                                                                                                                                                                                        |
+| ------------------------ | -------------------- | ----------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Drag nodes               | `drag`               | `false` (global `true`) |              | Move nodes by dragging them with the mouse. A dragged node's neighbours follow it; the rest of the graph stays put. On a touch screen, dragging always moves the whole graph.                                                                                      |
+| Zoom                     | `zoom`               | `false` (global `true`) |              | Zoom with the scroll wheel, a trackpad pinch or two fingers.                                                                                                                                                                                                       |
+| Maximum zoom in          | `maxZoomIn`          | `400`                   | 100 to 1600  | With Zoom, how far you can zoom in, as a percentage of the graph's first size.                                                                                                                                                                                     |
+| Maximum zoom out         | `maxZoomOut`         | `25`                    | 1 to 100     | With Zoom, how far you can zoom out, as a percentage of the graph's first size.                                                                                                                                                                                    |
+| Home button              | `homeButton`         | `false` (global `true`) |              | Show a button that highlights the home note, brings it into view and zooms back to the first size.                                                                                                                                                                 |
+| Home note                | `homePage`           | `"index"`               |              | The note the home button goes to, named as a link would name it (`index`, `notes/start`), found from the vault root.                                                                                                                                               |
+| Search button            | `searchButton`       | `false` (global `true`) |              | Show a button that opens a search field to filter the graph by (see Search). Off, the graph isn't searched.                                                                                                                                                        |
+| Locate button            | `locateButton`       | `false` (global `true`) |              | Show a button that highlights the open note and centres the view on it.                                                                                                                                                                                            |
+| Back and forward buttons | `historyButtons`     | `false` (global `true`) |              | Show buttons that highlight the nodes highlighted before, one at a time in the order they were highlighted, and bring each into view, as a browser's back and forward buttons go through its pages. With nothing highlighted, back highlights the last node again. |
+| Start at the open note   | `focusCurrentOnOpen` | `false` (global `true`) |              | When the graph opens, highlight the open note and centre the view on it.                                                                                                                                                                                           |
+| Highlight on click       | `focusNodes`         | `false` (global `true`) |              | A click (or tap) on a note or its label highlights it and its neighbours and dims the rest, and a second click opens it. Off, a click opens the note straight away.                                                                                                |
+| Highlight fade           | `display.hoverFade`  | `250` (global `1000`)   | 0 to 2000 ms | How long the highlight takes to appear and disappear. 0 switches at once.                                                                                                                                                                                          |
 
 ### Appearance
 

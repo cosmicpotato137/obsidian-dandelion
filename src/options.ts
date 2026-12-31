@@ -122,6 +122,13 @@ export const SECTIONS: Section[] = [
         type: "toggle",
       },
       {
+        key: "externalLinkToggle",
+        name: "External link button",
+        desc: "Show a button that hides and shows external links",
+        type: "toggle",
+        when: (c) => c.showExternalLinks,
+      },
+      {
         key: "showLinkImages",
         name: "Link images",
         desc: "Show an image inside a link as that link's node",
@@ -192,6 +199,12 @@ export const SECTIONS: Section[] = [
         key: "locateButton",
         name: "Locate button",
         desc: "Show a button that goes to the open note",
+        type: "toggle",
+      },
+      {
+        key: "historyButtons",
+        name: "Back and forward buttons",
+        desc: "Show buttons that step through the nodes highlighted before",
         type: "toggle",
       },
       {

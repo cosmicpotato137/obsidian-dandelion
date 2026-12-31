@@ -125,8 +125,11 @@ export class GraphPanel {
         break;
       }
       case "number":
+        setting.settingEl.addClass("dandelion-panel-number");
         setting.addText((t) => {
           t.inputEl.type = "number";
+          // A phone's keyboard with a decimal point.
+          t.inputEl.inputMode = "decimal";
           if (option.step !== undefined) t.inputEl.step = String(option.step);
           const apply = this.setAfterTyping(option);
           // Typed as text, applied as the number it is.

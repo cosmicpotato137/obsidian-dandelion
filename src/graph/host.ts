@@ -32,6 +32,8 @@ export interface GraphHost {
   homeId: string | null;
   /** Whether tags are hidden by the tag toggle. */
   hideTags: boolean;
+  /** Whether external links are hidden by the external link toggle. */
+  hideExternalLinks?: boolean;
   /** Nodes that are attachments or notes that don't exist yet, by ID, coloured as such. */
   kinds?: Record<string, "attachment" | "unresolved">;
   /**
@@ -58,6 +60,13 @@ export interface GraphHost {
   hover?(node: HostNode, event: PointerEvent, target: HTMLElement): void;
   /** Flips the tag toggle, and redraws the graphs that have one. */
   toggleTags(): void;
+  /** Flips the external link toggle, and redraws the graphs that have one. */
+  toggleExternalLinks?(): void;
+  /**
+   * The nodes highlighted so far, for the back and forward buttons (see `Trail`): the host's, so
+   * the trail outlasts a redraw. Without one, the graph keeps a trail of its own.
+   */
+  trail?: Trail;
   /** When set, the graph has a button that calls it to open the global graph. */
   openGlobal?(): void;
   /** Draws icon `name` (a Lucide icon name) into a button. */
@@ -66,6 +75,16 @@ export interface GraphHost {
   imageUrl(src: string): string;
   /** Fetches an image's file from a URL `imageUrl` gave. */
   fetchImage: BlobFetcher;
+}
+
+/**
+ * The nodes a graph has highlighted, by ID, in the order they were highlighted, which its back and
+ * forward buttons walk as a browser's walk its pages, and `at`, the index of the one highlighted
+ * last, or walked to last (-1: none yet). The graph changes it in place.
+ */
+export interface Trail {
+  ids: string[];
+  at: number;
 }
 
 /** Where a graph's view is: its zoom, and the world point it is centred on (null: the middle). */

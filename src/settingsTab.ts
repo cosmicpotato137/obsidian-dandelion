@@ -230,6 +230,7 @@ export class DandelionSettingTab extends PluginSettingTab {
       case "number":
         setting.addText((t) => {
           t.inputEl.type = "number";
+          t.inputEl.inputMode = "decimal";
           if (control.step !== undefined) t.inputEl.step = String(control.step);
           t.setValue(String(value ?? "")).onChange((text) => {
             const n = Number(text);

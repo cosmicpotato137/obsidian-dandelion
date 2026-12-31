@@ -63,6 +63,12 @@ export interface GraphConfig {
    */
   locateButton: boolean;
   /**
+   * Show back and forward buttons that highlight the nodes highlighted before, in the order they
+   * were highlighted, as a browser's do its pages, and bring each into view. They step past nodes
+   * that aren't in the graph now (default: local false, global true).
+   */
+  historyButtons: boolean;
+  /**
    * Highlight the current note as soon as the graph opens, as the home button does (default: local
    * false, global true).
    */
@@ -82,6 +88,11 @@ export interface GraphConfig {
   tagToggle: boolean;
   /** Show a node, drawn as a diamond, for each external (http/https) link (default: true). */
   showExternalLinks: boolean;
+  /**
+   * With `showExternalLinks`, show a button that hides external link nodes, shared by every graph
+   * and remembered (default: true).
+   */
+  externalLinkToggle: boolean;
   /**
    * Draw a node as an image when a note links to it with an image inside the link (default: true).
    */
@@ -134,6 +145,7 @@ export const localGraphDefaults: GraphConfig = {
   homeButton: false,
   homePage: "index",
   locateButton: false,
+  historyButtons: false,
   focusCurrentOnOpen: false,
   depth: 1,
   scale: 1,
@@ -141,6 +153,7 @@ export const localGraphDefaults: GraphConfig = {
   showTags: true,
   tagToggle: true,
   showExternalLinks: true,
+  externalLinkToggle: true,
   showLinkImages: true,
   focusNodes: false,
   search: "",
@@ -153,7 +166,8 @@ export const localGraphDefaults: GraphConfig = {
 };
 
 // The whole graph, focusing on a highlighted neighbourhood. It zooms, and it opens on the current
-// note, highlighted, with buttons that go to the home note and back to it.
+// note, highlighted, with buttons that go to the home note and back to it, and back and forward
+// through the nodes highlighted.
 export const globalGraphDefaults: GraphConfig = {
   ...localGraphDefaults,
   drag: true,
@@ -162,6 +176,7 @@ export const globalGraphDefaults: GraphConfig = {
   zoom: true,
   homeButton: true,
   locateButton: true,
+  historyButtons: true,
   focusCurrentOnOpen: true,
   searchButton: true,
   display: { ...globalDisplayOptions },
