@@ -404,6 +404,37 @@ describe("the toolbar and the graphs' settings panels", () => {
     expect(icons()).toEqual(["tag", "globe", "maximize-2", "settings"]);
   });
 
+  it("keeps the buttons in one row, scrolling sideways rather than wrapping", async () => {
+    const { env } = await loaded();
+    await command(env, "open-global-graph");
+    await wait(100);
+    const view = env.leaves[0]!.view!;
+    const toolbar = view.contentEl.querySelector<HTMLElement>(".dandelion-toolbar")!;
+    const row = toolbar.querySelector<HTMLElement>(".dandelion-toolbar-row")!;
+    const graphButtons = row.querySelector<HTMLElement>(".dandelion-graph-buttons")!;
+    const last = (el: Element, property: string) => declared(el, property).at(-1);
+    for (const el of [row, graphButtons]) expect(last(el, "flex-wrap")).toBe("nowrap");
+    // The row narrows to the toolbar and scrolls; nothing in it narrows.
+    expect(last(graphButtons, "flex-shrink")).toBe("0");
+    expect(last(row, "overflow-x")).toBe("auto");
+    expect(last(row, "max-width")).toBe("100%");
+    for (const button of row.querySelectorAll("button")) {
+      expect(last(button, "flex-shrink")).toBe("0");
+    }
+    // Opening the search field or the panel widens the toolbar to at least Obsidian's panel
+    // width, and to the row's width if that is wider: it never squeezes the row.
+    for (const cls of ["is-searching", "is-open"]) {
+      toolbar.classList.add(cls);
+      expect(last(toolbar, "width")).toBe("max-content");
+      expect(last(toolbar, "min-width")).toBe("var(--graph-controls-width, 240px)");
+      toolbar.classList.remove(cls);
+    }
+    // Neither the field nor the panel widens it themselves.
+    for (const el of toolbar.querySelectorAll(".dandelion-search, .dandelion-panel")) {
+      expect(last(el, "contain")).toBe("inline-size");
+    }
+  });
+
   it("opens the panel from the gear: Filters first and open, every option, remembered", async () => {
     const { env, plugin } = await loaded();
     await command(env, "open-global-graph");

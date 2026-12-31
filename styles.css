@@ -84,14 +84,28 @@
   display: none;
 }
 
+/* The buttons stay in one row, never wrapping. A row wider than the pane allows scrolls sideways
+   to reveal the rest. */
 .dandelion-toolbar-row,
 .dandelion-graph-buttons,
 .dandelion-graph > .dandelion-controls {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--size-2-1);
+}
+
+.dandelion-toolbar-row,
+.dandelion-graph > .dandelion-controls {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.dandelion-toolbar-row > *,
+.dandelion-graph-buttons > *,
+.dandelion-graph > .dandelion-controls > * {
+  flex-shrink: 0;
 }
 
 /* The graph's buttons are bare icons. Only those in the row: the panel's reset button keeps
@@ -123,7 +137,15 @@
    the buttons (above the panel) while the search button is on. */
 .dandelion-toolbar.is-open,
 .dandelion-toolbar.is-searching {
-  width: var(--graph-controls-width, 240px);
+  width: max-content;
+  min-width: var(--graph-controls-width, 240px);
+}
+
+/* The field and the panel take the toolbar's width without widening it: only the row of buttons
+   can make it wider than Obsidian's panel width. */
+.dandelion-search,
+.dandelion-panel {
+  contain: inline-size;
 }
 
 .dandelion-search {
