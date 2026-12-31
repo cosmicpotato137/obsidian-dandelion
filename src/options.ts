@@ -139,7 +139,7 @@ export const SECTIONS: Section[] = [
   {
     id: "navigation",
     heading: "Navigation",
-    desc: "Dragging, zooming, highlighting and the graph's buttons.",
+    desc: "Dragging, zooming, panning, highlighting and the graph's buttons.",
     options: [
       {
         key: "drag",
@@ -174,6 +174,16 @@ export const SECTIONS: Section[] = [
         step: 1,
         format: percent,
         when: (c) => c.zoom,
+      },
+      {
+        key: "display.lensEdgePan",
+        name: "Pan at edges",
+        desc: "How close to an edge the pointer pans the view",
+        type: "slider",
+        ...displayRange("lensEdgePan"),
+        step: 5,
+        format: zeroOff(px),
+        when: focusLens,
       },
       {
         key: "homeButton",
@@ -452,16 +462,6 @@ export const SECTIONS: Section[] = [
         ...displayRange("nodeSpacing"),
         step: 1,
         format: zeroOff(px),
-      },
-      {
-        key: "display.lensEdgePan",
-        name: "Pan at edges",
-        desc: "How close to an edge the pointer pans the view",
-        type: "slider",
-        ...displayRange("lensEdgePan"),
-        step: 5,
-        format: zeroOff(px),
-        when: focusLens,
       },
     ],
   },

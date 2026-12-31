@@ -63,5 +63,8 @@ describe("graph defaults", () => {
     // The local graph labels nodes drawn down to half size; the global graph ones at full size.
     expect(localGraphDefaults.display.textFadeThreshold).toBe(-1);
     expect(globalGraphDefaults.display.textFadeThreshold).toBe(0);
+    // The global graph pans from further in from its edges.
+    expect(localGraphDefaults.display.lensEdgePan).toBe(60);
+    expect(globalGraphDefaults.display.lensEdgePan).toBe(100);
   });
 });

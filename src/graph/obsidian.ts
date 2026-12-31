@@ -140,7 +140,7 @@ export interface GraphDisplayOptions {
    * `"follow"` only, on a graph bigger than the canvas (see `nodeSpacing`) or while a highlighted
    * node's neighbours lie out of sight: how close to an edge, in pixels, the mouse has to come for
    * the view to start moving that way, faster the nearer the edge. Never more than a third of the
-   * canvas's shorter side (0 = off; range: 0 to 200; default: 60).
+   * canvas's shorter side (0 = off; range: 0 to 200; default: local 60, global 100).
    */
   lensEdgePan: number;
   /**
@@ -241,6 +241,7 @@ export const globalDisplayOptions: GraphDisplayOptions = {
   lensMagnification: 4,
   lensPull: 0.85,
   nodeSpacing: 60,
+  lensEdgePan: 100,
   lensHideScale: 0.95,
   lensSmoothing: 65,
   hoverFade: 1000,
