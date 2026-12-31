@@ -7,41 +7,17 @@ import {
   Notice,
   PluginSettingTab,
   Setting,
-  setIcon,
   type App,
   type SettingDefinition,
   type SettingDefinitionItem,
+  type SettingGroup,
   type SettingGroupItem,
 } from "obsidian";
+import { coffeeButton } from "./coffee";
 import type { GraphConfig } from "./graph/config";
 import type DandelionPlugin from "./main";
 import { SECTIONS, optionValue, setOptionValue, type Option } from "./options";
 import type { GraphKind } from "./settings";
-
-/** Where the "Buy me a coffee" button at the bottom of the tab goes. */
-export const COFFEE_URL = "https://www.buymeacoffee.com/macintyre.sunde";
-
-/**
- * The "Buy me a coffee" button: a plain link drawn like one of Obsidian's accent buttons, in the
- * theme's colours, rather than Buy Me a Coffee's own script (plugins don't load remote code).
- */
-function coffeeButton(el: HTMLElement): HTMLAnchorElement {
-  const doc = el.ownerDocument;
-  const link = doc.createElement("a");
-  link.className = "dandelion-coffee";
-  link.href = COFFEE_URL;
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.setAttribute("aria-label", "Buy me a coffee");
-  const icon = doc.createElement("span");
-  icon.className = "dandelion-coffee-icon";
-  setIcon(icon, "coffee");
-  const text = doc.createElement("span");
-  text.textContent = "Buy me a coffee";
-  link.append(icon, text);
-  el.appendChild(link);
-  return link;
-}
 
 const PAGES: { kind: GraphKind; name: string; desc: string }[] = [
   {
@@ -160,16 +136,19 @@ export class DandelionSettingTab extends PluginSettingTab {
           },
         ],
       },
+      // The Buy me a coffee button, alone and centred at the bottom: a group only because the
+      // definitions need one, with its card taken away (styles.css).
       {
         type: "group",
-        id: "support",
+        id: "coffee",
+        cls: "dandelion-coffee-group",
         items: [
           {
-            name: "Support Dandelion",
-            desc: "If Dandelion is useful to you, you can buy me a coffee",
-            render: (setting) => {
-              setting.setName("Support Dandelion");
-              setting.setDesc("If Dandelion is useful to you, you can buy me a coffee");
+            name: "Buy me a coffee",
+            searchable: false,
+            render: (setting: Setting, group: SettingGroup | undefined) => {
+              group?.listEl.addClass("dandelion-coffee-list");
+              setting.settingEl.addClass("dandelion-coffee-row");
               coffeeButton(setting.controlEl);
             },
           },

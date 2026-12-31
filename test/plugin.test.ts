@@ -9,7 +9,8 @@ import { madeControls as made, notices, openModals } from "./__mocks__/obsidian"
 import type { SettingDefinitionItem } from "obsidian";
 import DandelionPlugin, { loadPanelState } from "../src/main";
 import { getPath } from "../src/settings";
-import { COFFEE_URL, DandelionSettingTab } from "../src/settingsTab";
+import { COFFEE_URL } from "../src/coffee";
+import { DandelionSettingTab } from "../src/settingsTab";
 import { GLOBAL_VIEW, LOCAL_VIEW, type GraphView } from "../src/view";
 import { makeGl, type GlMock } from "./glmock";
 
@@ -957,25 +958,43 @@ describe("the settings tab", () => {
     expect(made.filter((c) => c.name === "Home note")).toHaveLength(3);
   });
 
-  it("ends with a Buy me a coffee button, drawn either way", async () => {
+  it("ends with a Buy me a coffee button, alone and centred, drawn either way", async () => {
     const { plugin } = await loaded();
     const tab = new DandelionSettingTab(plugin.app, plugin);
-    type Item = { name?: string; items?: Item[]; render?: (s: Setting) => void };
+    type Item = {
+      heading?: string;
+      cls?: string;
+      name?: string;
+      items?: Item[];
+      render?: (s: Setting, g: unknown) => void;
+    };
+    // A group of its own only for the definitions' sake: no heading, its card styled away.
     const last = (tab.getSettingDefinitions() as unknown as Item[]).at(-1)!;
-    const row = last.items![0]!;
-    expect(row.name).toBe("Support Dandelion");
+    expect(last.heading).toBeUndefined();
+    expect(last.cls).toBe("dandelion-coffee-group");
+    expect(last.items).toHaveLength(1);
     const setting = new Setting(document.createElement("div"));
-    row.render!(setting);
+    const group = { listEl: document.createElement("div") };
+    last.items![0]!.render!(setting, group);
+    expect(group.listEl.classList).toContain("dandelion-coffee-list");
+    expect(setting.settingEl.classList).toContain("dandelion-coffee-row");
     const link = setting.controlEl.querySelector<HTMLAnchorElement>("a.dandelion-coffee")!;
     expect(link.href).toBe(COFFEE_URL);
     expect(link.textContent).toBe("Buy me a coffee");
-    expect(link.querySelector<HTMLElement>(".dandelion-coffee-icon")!.dataset["icon"]).toBe(
-      "coffee",
-    );
-    // Before 1.13: the last thing on the classic tab.
+    // Buy Me a Coffee's cup: the coffee, then its outline over it.
+    const paths = [...link.querySelectorAll("svg.dandelion-coffee-cup path")];
+    expect(paths.map((p) => p.getAttribute("class"))).toEqual([
+      "dandelion-coffee-fill",
+      "dandelion-coffee-outline",
+    ]);
+    for (const p of paths) expect(p.getAttribute("d")).toMatch(/^M[\d.]+ [\d.]+/);
+    // Before 1.13: the last row of the classic tab, with no heading of its own.
     tab.display();
     const links = tab.containerEl.querySelectorAll("a.dandelion-coffee");
     expect(links).toHaveLength(1);
-    expect(tab.containerEl.lastElementChild!.contains(links[0]!)).toBe(true);
+    const row = tab.containerEl.lastElementChild!;
+    expect(row.classList).toContain("dandelion-coffee-row");
+    expect(row.contains(links[0]!)).toBe(true);
+    expect(row.previousElementSibling!.textContent).toContain("Export or import settings");
   });
 });

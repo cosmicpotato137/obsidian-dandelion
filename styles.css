@@ -337,30 +337,81 @@
   font-size: var(--font-ui-small);
 }
 
-/* The "Buy me a coffee" button at the bottom of the settings tab: a link drawn as one of
-   Obsidian's accent buttons, so it takes the theme's accent colour and interface font. */
+/* The "Buy me a coffee" button at the bottom of the settings tab, as Buy Me a Coffee's button
+   script draws it (its size, shape, cup and bold text) but in the theme's colours: the accent
+   behind it, the accent's text colour for the text and the cup's outline, the theme's yellow for
+   the coffee. Lato, the script's font, where it is installed; otherwise the interface font. */
 .dandelion-coffee {
   display: inline-flex;
   align-items: center;
-  gap: var(--size-4-2);
-  padding: var(--size-4-1) var(--size-4-3);
-  border-radius: var(--button-radius);
+  box-sizing: border-box;
+  min-width: 210px;
+  height: 60px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 12px;
   background-color: var(--interactive-accent);
   color: var(--text-on-accent);
-  font-family: var(--font-interface);
-  font-size: var(--font-ui-small);
-  font-weight: var(--font-semibold);
+  font-family: Lato, var(--font-interface);
+  font-size: 24px;
+  font-weight: bold;
+  line-height: 27px;
   text-decoration: none;
-  box-shadow: var(--input-shadow);
+  cursor: pointer;
 }
 
-.dandelion-coffee:hover {
+.dandelion-coffee:hover,
+.dandelion-coffee:focus,
+.dandelion-coffee:active {
   background-color: var(--interactive-accent-hover);
   color: var(--text-on-accent);
   text-decoration: none;
 }
 
-.dandelion-coffee-icon {
-  display: inline-flex;
-  --icon-size: var(--icon-s);
+.dandelion-coffee-cup {
+  flex-shrink: 0;
+  width: calc(32px * 884 / 1279);
+  height: 32px;
+  transform: scale(0.9);
+}
+
+.dandelion-coffee-fill {
+  fill: var(--color-yellow);
+}
+
+.dandelion-coffee-outline {
+  fill: var(--text-on-accent);
+}
+
+.dandelion-coffee-text {
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+/* Its row: the button alone and centred, with no name, divider or card round it. Classes doubled
+   to outweigh Obsidian's own setting group and row styles. */
+.dandelion-coffee-group.dandelion-coffee-group,
+.dandelion-coffee-list.dandelion-coffee-list,
+.setting-item.dandelion-coffee-row.dandelion-coffee-row {
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.dandelion-coffee-list.dandelion-coffee-list {
+  padding: 0;
+}
+
+.setting-item.dandelion-coffee-row.dandelion-coffee-row {
+  justify-content: center;
+  padding: var(--size-4-6) 0 var(--size-4-4);
+}
+
+.dandelion-coffee-row.dandelion-coffee-row .setting-item-info {
+  display: none;
+}
+
+.dandelion-coffee-row.dandelion-coffee-row .setting-item-control {
+  flex: 0 0 auto;
+  justify-content: center;
 }
