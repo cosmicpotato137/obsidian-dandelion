@@ -4,7 +4,7 @@
 
 # Dandelion
 
-An organic graph view for [Obsidian](https://osidian.md).
+An organic graph view for [Obsidian](https://obsidian.md).
 
 [Demo](https://portfolio.cilantro.cc/graph)
 
